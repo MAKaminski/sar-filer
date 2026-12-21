@@ -4,7 +4,7 @@ One-click **File with FinCEN** for suspicious activity reports: a staging box
 that discovery agents fill, people confirm, a BSA officer approves, and the app
 files as a FinCEN SAR XML batch with a hash-chained audit trail.
 
-Spec: `docs/sar-file-blueprint.html`. Design: `ARCHITECTURE.md`.
+Design: `ARCHITECTURE.md`. Walkthrough video: `docs/demo/`.
 All data in this repository is invented.
 
 ## Launch

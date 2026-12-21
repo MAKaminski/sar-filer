@@ -4,6 +4,9 @@
 *.pem
 *.key
 id_ed25519*
-secrets/
+/secrets/
 
 .DS_Store
+
+# generated locally
+.claude/index/

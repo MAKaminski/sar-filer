@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SAR Filer</title>
+<style>
+:root{--ink:#1b1f24;--mute:#5b6470;--line:#e3e6ea;--teal:#0d7680;--claret:#990f3d;--ok:#1f7a3a;--warn:#c07000;--bg:#f4f6f8}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:18px/1.45 "Libre Franklin",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
+.card{display:none;height:100vh;padding:64px 96px;flex-direction:column;justify-content:center;gap:28px}
+.card.on{display:flex}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:22px;color:var(--mute)}
+h1{font-size:46px;line-height:1.12;margin:0;letter-spacing:-.5px;max-width:1100px}
+h1 em{font-style:normal;color:var(--teal)}
+.sub{font-size:22px;color:var(--mute);margin:0;max-width:1000px}
+.in{opacity:0;transform:translateY(10px);animation:in .6s ease forwards}
+@keyframes in{to{opacity:1;transform:none}}
+.steps{display:flex;gap:14px;align-items:stretch}
+.step{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;display:grid;gap:6px;align-content:start}
+.step b{font-size:19px}.step span{font-size:15px;color:var(--mute)}
+.step .n{font:700 13px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--teal);letter-spacing:.5px}
+.arrow{align-self:center;color:#aab2bb;font-size:26px}
+.risk{display:flex;gap:12px;flex-wrap:wrap}
+.pill{border-radius:99px;padding:8px 16px;font-weight:600;font-size:16px;background:#f7e8ee;color:var(--claret);border:1px solid #ecc9d6}
+.pill.ok{background:#e6f2ea;color:var(--ok);border-color:#c5e0cd}
+.stat{font-weight:800;font-size:64px;color:var(--claret);line-height:1}
+.row{display:flex;gap:28px;align-items:center}
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.role{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:8px;align-content:start}
+.role b{font-size:21px}.role span{font-size:16px;color:var(--mute)}
+.role .tag{font:600 13px "JetBrains Mono",ui-monospace,Menlo,monospace;color:var(--teal)}
+code{font:20px "JetBrains Mono",ui-monospace,Menlo,monospace;background:#1b1f24;color:#e7f2f3;border-radius:10px;padding:16px 22px;display:inline-block}
+.facts{display:flex;gap:14px;flex-wrap:wrap}
+.note{font-size:15px;color:var(--mute)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><symbol id="ico" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="15" fill="#0d7680"/><path d="M19 13h18l9 9v29H19z" fill="#fff"/><path d="M37 13v9h9" fill="#dfe4e8"/><path d="M24 30h14M24 36h10" stroke="#0d7680" stroke-width="3" stroke-linecap="round"/><path d="M32.5 50V41m0 0l-5 5m5-5l5 5" stroke="#0d7680" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+
+<section class="card" id="problem">
+  <div class="brand in"><svg width="40" height="40"><use href="#ico"/></svg>SAR Filer</div>
+  <div class="row in" style="animation-delay:.3s"><div class="stat">30 days</div><h1>to file every Suspicious Activity Report with FinCEN.<br><em>The last mile is still manual.</em></h1></div>
+  <div class="steps">
+    <div class="step in" style="animation-delay:9.5s"><span class="n">ANALYST</span><b>Retypes case data</b><span>into FinCEN's form, field by field</span></div><div class="arrow in" style="animation-delay:9.5s">→</div>
+    <div class="step in" style="animation-delay:12.5s"><span class="n">OFFICER</span><b>Downloads the file</b><span>and signs in to BSA E-Filing</span></div><div class="arrow in" style="animation-delay:14s">→</div>
+    <div class="step in" style="animation-delay:15.5s"><span class="n">OFFICER</span><b>Uploads it by hand</b><span>one report at a time</span></div><div class="arrow in" style="animation-delay:17s">→</div>
+    <div class="step in" style="animation-delay:17.5s"><span class="n">DAYS LATER</span><b>Checks for a receipt</b><span>and files it somewhere</span></div>
+  </div>
+  <div class="risk"><span class="pill in" style="animation-delay:22.5s">Typos</span><span class="pill in" style="animation-delay:23.6s">Missed deadlines</span><span class="pill in" style="animation-delay:24.8s">Gaps in the audit trail</span></div>
+</section>
+
+<section class="card" id="who">
+  <div class="brand in"><svg width="40" height="40"><use href="#ico"/></svg>SAR Filer</div>
+  <h1 class="in" style="animation-delay:.3s">Open source SAR filing for <em>community banks and credit unions</em></h1>
+  <div class="roles">
+    <div class="role in" style="animation-delay:6.5s"><span class="tag">ANALYST</span><b>Prepares the report</b><span>Confirms every field the agents and case files filled in</span></div>
+    <div class="role in" style="animation-delay:8.5s"><span class="tag">BSA OFFICER</span><b>Approves and files</b><span>One click to FinCEN, never their own drafts</span></div>
+    <div class="role in" style="animation-delay:12s"><span class="tag">ADMIN</span><b>Connects the bank once</b><span>Five-step wizard, 25 sandbox tests before going live</span></div>
+    <div class="role in" style="animation-delay:15s"><span class="tag">EXAMINER</span><b>Reads the audit trail</b><span>Hash-chained, append-only, exportable</span></div>
+  </div>
+</section>
+
+<section class="card" id="how">
+  <div class="brand in"><svg width="40" height="40"><use href="#ico"/></svg>SAR Filer</div>
+  <h1 class="in" style="animation-delay:.3s">From case to FinCEN receipt, <em>with a person on every decision</em></h1>
+  <div class="steps">
+    <div class="step in" style="animation-delay:1.8s"><span class="n">1 · DRAFT</span><b>Case data lands</b><span>Uploads and discovery agents fill the form</span></div><div class="arrow in" style="animation-delay:4.5s">→</div>
+    <div class="step in" style="animation-delay:4.8s"><span class="n">2 · CONFIRM</span><b>Analyst confirms</b><span>Rules check all required fields</span></div><div class="arrow in" style="animation-delay:6.5s">→</div>
+    <div class="step in" style="animation-delay:6.8s"><span class="n">3 · FILE</span><b>Officer files</b><span>Reviews the exact XML, one click</span></div><div class="arrow in" style="animation-delay:9.5s">→</div>
+    <div class="step in" style="animation-delay:9.8s"><span class="n">4 · RECEIPT</span><b>BSA ID returns</b><span>Polled every 15 minutes</span></div><div class="arrow in" style="animation-delay:11.5s">→</div>
+    <div class="step in" style="animation-delay:11.8s"><span class="n">5 · AUDIT</span><b>Every step recorded</b><span>Tamper-evident hash chain</span></div>
+  </div>
+  <div class="note in" style="animation-delay:15.5s">Demo uses invented test data and a local FinCEN simulator. No real SAR data.</div>
+</section>
+
+<section class="card" id="outro">
+  <div class="brand in"><svg width="40" height="40"><use href="#ico"/></svg>SAR Filer</div>
+  <h1 class="in" style="animation-delay:.3s">Free and <em>open source</em></h1>
+  <div class="in" style="animation-delay:2.5s"><code>docker compose up --build</code></div>
+  <div class="facts"><span class="pill ok in" style="animation-delay:4s">One command to run</span><span class="pill ok in" style="animation-delay:5.5s">Your data, your Postgres</span><span class="pill ok in" style="animation-delay:7.5s">No AI model calls when filing</span></div>
+  <p class="sub in" style="animation-delay:9.5s">Try it with the test data. Tell us what your team needs.</p>
+</section>
+<script>
+const show = () => { document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', '?' + c.id === location.search)); };
+show();
+</script>
+</body></html>

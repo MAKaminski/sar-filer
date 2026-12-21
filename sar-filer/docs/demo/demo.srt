@@ -1,0 +1,247 @@
+1
+00:00:00,400 --> 00:00:10,048
+Every bank and credit union in the United States has to file a Suspicious Activity Report with FinCEN within thirty days of spotting suspicious activity.
+
+2
+00:00:10,048 --> 00:00:12,634
+Today, that last mile is slow and manual.
+
+3
+00:00:12,634 --> 00:00:15,471
+Analysts retype case data into FinCEN's form.
+
+4
+00:00:15,471 --> 00:00:23,291
+Compliance officers download a file, log in to the BSA E-Filing website, upload it, and check back days later for a receipt.
+
+5
+00:00:23,291 --> 00:00:28,650
+Every handoff is a chance for a typo, a missed deadline, or a gap in the audit trail.
+
+6
+00:00:29,846 --> 00:00:37,099
+SAR Filer is an open source tool for the anti-money-laundering teams at community banks and credit unions.
+
+7
+00:00:37,099 --> 00:00:39,015
+Analysts prepare the report.
+
+8
+00:00:39,015 --> 00:00:42,710
+A BSA officer approves it and files it with one click.
+
+9
+00:00:42,710 --> 00:00:45,584
+An admin connects the bank to FinCEN once.
+
+10
+00:00:45,584 --> 00:00:49,896
+And examiners get an audit trail that can't be quietly changed.
+
+11
+00:00:51,103 --> 00:00:52,202
+Here's the flow.
+
+12
+00:00:52,202 --> 00:00:57,489
+Case files and findings from the bank's own discovery agents land in a draft.
+
+13
+00:00:57,489 --> 00:00:59,755
+The analyst confirms every field.
+
+14
+00:00:59,755 --> 00:01:03,051
+The officer reviews the exact file and files it.
+
+15
+00:01:03,051 --> 00:01:07,652
+FinCEN's receipt comes back on its own, and every step is recorded.
+
+16
+00:01:07,652 --> 00:01:11,428
+Everything you're about to see uses invented test data.
+
+17
+00:01:12,856 --> 00:01:16,423
+Let's sign in as an analyst at Example Community Bank.
+
+18
+00:01:16,423 --> 00:01:21,706
+Sign-in goes through the bank's single sign-on, so all we enter is a work email.
+
+19
+00:01:22,106 --> 00:01:23,324
+This is the queue.
+
+20
+00:01:23,324 --> 00:01:31,712
+Each row is a case that needs a report, and the icon shows where it stands: draft, waiting for approval, filed, or rejected.
+
+21
+00:01:31,712 --> 00:01:39,559
+Case C-1042 is a structuring case, where cash deposits were kept just under the ten thousand dollar reporting limit.
+
+22
+00:01:39,559 --> 00:01:40,506
+Let's open it.
+
+23
+00:01:42,934 --> 00:01:45,878
+The draft is laid out like FinCEN's own form.
+
+24
+00:01:45,878 --> 00:01:53,794
+Most fields were filled in automatically, from the bank's discovery agents and from the case files listed under Evidence.
+
+25
+00:01:53,794 --> 00:01:57,915
+The meter shows fifteen of seventeen required fields confirmed.
+
+26
+00:01:57,915 --> 00:02:00,793
+Nothing gets filed on an agent's word alone.
+
+27
+00:02:00,793 --> 00:02:02,559
+A person has to confirm it.
+
+28
+00:02:02,962 --> 00:02:08,221
+The total amount was set by the transaction agent, so it's flagged as unconfirmed.
+
+29
+00:02:08,221 --> 00:02:12,262
+The analyst checks it against the evidence, and clicks Confirm.
+
+30
+00:02:14,385 --> 00:02:16,535
+Now let's send it for approval.
+
+31
+00:02:17,919 --> 00:02:18,805
+It's refused.
+
+32
+00:02:18,805 --> 00:02:26,094
+Fixed rules, not an AI model, check every required field, and the subject's date of birth is still missing.
+
+33
+00:02:26,494 --> 00:02:31,294
+The analyst adds the date of birth from the customer file, and sends it again.
+
+34
+00:02:31,694 --> 00:02:40,032
+This time the report is built as FinCEN's XML format and checked against FinCEN's official schema before it moves on.
+
+35
+00:02:40,032 --> 00:02:42,169
+It's now waiting for approval.
+
+36
+00:02:42,569 --> 00:02:44,646
+Filing takes a second person.
+
+37
+00:02:44,646 --> 00:02:47,726
+Whoever prepares a report can't approve it.
+
+38
+00:02:47,726 --> 00:02:51,594
+So we sign out, and sign in as the bank's BSA officer.
+
+39
+00:02:56,814 --> 00:03:05,473
+The officer sees the case summary, who prepared it, when it passed the schema check, and a fingerprint of the exact file that will be sent.
+
+40
+00:03:05,473 --> 00:03:08,089
+Nothing changes between review and filing.
+
+41
+00:03:08,489 --> 00:03:12,918
+The officer ticks the attestation, and File with FinCEN lights up.
+
+42
+00:03:12,918 --> 00:03:15,064
+One click, and one confirmation.
+
+43
+00:03:17,061 --> 00:03:21,435
+The file goes to FinCEN over its secure file transfer channel.
+
+44
+00:03:21,435 --> 00:03:26,586
+In this demo, a local FinCEN simulator stands in for the real connection.
+
+45
+00:03:26,986 --> 00:03:33,213
+FinCEN's receipt usually arrives within hours, and the app checks for it every fifteen minutes.
+
+46
+00:03:33,213 --> 00:03:34,261
+Let's check now.
+
+47
+00:03:38,092 --> 00:03:38,809
+Accepted.
+
+48
+00:03:38,809 --> 00:03:44,067
+FinCEN assigned a BSA ID, which the bank keeps as proof of filing.
+
+49
+00:03:44,467 --> 00:03:49,355
+Every action, by every person and every agent, lands in the audit trail.
+
+50
+00:03:49,355 --> 00:03:55,261
+Each event is chained to the one before it, and the database refuses edits and deletes.
+
+51
+00:03:55,261 --> 00:03:58,112
+The green check means the chain is intact.
+
+52
+00:03:58,112 --> 00:04:01,642
+Examiners can download the whole record as one pack.
+
+53
+00:04:02,044 --> 00:04:05,876
+Everything you've seen clicked is also a keyboard command.
+
+54
+00:04:05,876 --> 00:04:06,934
+Press command K.
+
+55
+00:04:06,934 --> 00:04:11,494
+The same commands work from the terminal, and as tools for AI agents.
+
+56
+00:04:12,497 --> 00:04:14,008
+Last, the admin view.
+
+57
+00:04:14,008 --> 00:04:24,797
+Adding a bank is a five step wizard: the bank's identity, its connection to FinCEN, who holds which role, a test run in FinCEN's sandbox, and go live.
+
+58
+00:04:25,197 --> 00:04:28,959
+A bank can't go live until twenty-five test reports pass.
+
+59
+00:04:28,959 --> 00:04:34,897
+Here, Peachtree Savings sends its remaining seven, and reaches twenty-five of twenty-five.
+
+60
+00:04:35,297 --> 00:04:37,552
+SAR Filer is free and open source.
+
+61
+00:04:37,552 --> 00:04:45,044
+It runs with one Docker command, keeps your data in your own database, and makes no AI model calls when it files.
+
+62
+00:04:45,044 --> 00:04:49,022
+Try it with the test data, and tell us what your team needs.
