@@ -1,0 +1,2 @@
+row,customer_id,first_name,last_name,dob,tin,street,city,state,zip,country,relationship,branch
+812,CUST-00071,Jordan,Pike,1984-06-02,000-00-4410,41 Example Rd,Decatur,GA,30030,US,customer,Midtown

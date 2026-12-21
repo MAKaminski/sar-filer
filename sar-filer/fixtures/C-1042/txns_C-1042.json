@@ -1,0 +1,22 @@
+{
+  "case_id": "C-1042",
+  "note": "Invented data for the sample case: 14 cash deposits below the CTR threshold at three branches.",
+  "customer_id": "CUST-00071",
+  "transactions": [
+    {"id": "T-1", "date": "2026-11-03", "branch": "Midtown", "type": "cash_deposit", "amount": 3400},
+    {"id": "T-2", "date": "2026-11-04", "branch": "Midtown", "type": "cash_deposit", "amount": 3600},
+    {"id": "T-3", "date": "2026-11-05", "branch": "Decatur", "type": "cash_deposit", "amount": 3100},
+    {"id": "T-4", "date": "2026-11-06", "branch": "Decatur", "type": "cash_deposit", "amount": 3900},
+    {"id": "T-5", "date": "2026-11-09", "branch": "Midtown", "type": "cash_deposit", "amount": 3500},
+    {"id": "T-6", "date": "2026-11-10", "branch": "Buckhead", "type": "cash_deposit", "amount": 3300},
+    {"id": "T-7", "date": "2026-11-12", "branch": "Midtown", "type": "cash_deposit", "amount": 3700},
+    {"id": "T-8", "date": "2026-11-13", "branch": "Decatur", "type": "cash_deposit", "amount": 3200},
+    {"id": "T-9", "date": "2026-11-17", "branch": "Buckhead", "type": "cash_deposit", "amount": 3800},
+    {"id": "T-10", "date": "2026-11-18", "branch": "Midtown", "type": "cash_deposit", "amount": 3400},
+    {"id": "T-11", "date": "2026-11-20", "branch": "Midtown", "type": "cash_deposit", "amount": 3600},
+    {"id": "T-12", "date": "2026-11-24", "branch": "Decatur", "type": "cash_deposit", "amount": 3500},
+    {"id": "T-13", "date": "2026-11-28", "branch": "Buckhead", "type": "cash_deposit", "amount": 3700},
+    {"id": "T-14", "date": "2026-12-01", "branch": "Midtown", "type": "cash_deposit", "amount": 3900}
+  ],
+  "total": 48600
+}

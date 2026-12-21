@@ -1,0 +1,62 @@
+# docker compose up --build  →  http://localhost:8080
+# Dev profile: Postgres + migrate + seed + app in dev mode with the local
+# FinCEN simulator. Production runs the same image with SAR_DEV unset, a real
+# DATABASE_URL, SAR_SESSION_KEY, SAR_AGENT_TOKEN and the bank's secret store.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: sar
+      POSTGRES_PASSWORD: sar
+      POSTGRES_DB: sar
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sar -d sar"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: {cpus: "1", memory: 512M}
+
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment:
+      DATABASE_URL: postgres://sar:sar@db:5432/sar?sslmode=disable
+    depends_on:
+      db: {condition: service_healthy}
+
+  seed:
+    build: .
+    command: ["seed", "--local-fincen-dir", "/data/local-fincen"]
+    environment:
+      DATABASE_URL: postgres://sar:sar@db:5432/sar?sslmode=disable
+    volumes:
+      - sardata:/data
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  app:
+    build: .
+    command: ["serve", "--addr", ":8080", "--dev", "--poll-interval", "15m"]
+    environment:
+      DATABASE_URL: postgres://sar:sar@db:5432/sar?sslmode=disable
+      SAR_DEV: "1"
+      SAR_EVIDENCE_DIR: /data/evidence
+      # SAR_SESSION_KEY and SAR_AGENT_TOKEN: set in production; dev generates a session key per start.
+    ports:
+      - "8080:8080"
+    volumes:
+      - sardata:/data
+    depends_on:
+      seed: {condition: service_completed_successfully}
+    deploy:
+      resources:
+        limits: {memory: 128M}
+        reservations: {cpus: "0.25", memory: 64M}
+
+volumes:
+  pgdata:
+  sardata:

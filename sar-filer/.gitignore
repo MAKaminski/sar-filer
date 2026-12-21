@@ -1,0 +1,17 @@
+# secrets and keys: never committed
+.env
+.env.*
+*.pem
+*.key
+id_ed25519*
+secrets/
+
+# runtime data
+local-fincen/
+evidence/
+*.part
+
+# build output
+/sar
+/bin/
+/dist/
