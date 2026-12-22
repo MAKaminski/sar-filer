@@ -124,6 +124,11 @@ sar draft check <draft id>
 
 ## Agents (MCP)
 
-`sar mcp` serves the same operations as MCP tools (`sar_draft_fill`, `sar_case_add`) over stdio, so an
-agent such as Claude can load cases or suggest field values with evidence. Agents can never confirm
-a field or file a report.
+The MCP server is at `/mcp` on every copy. The public demo's needs no sign-in:
+
+```bash
+claude mcp add --transport http sar-filer https://sar-filer-demo.vercel.app/mcp
+```
+
+Its nine tools load cases, start drafts and suggest values with evidence. Agents can never confirm a
+field or file a report. See the [MCP guide](MCP.md) for every tool, other clients and tokens.

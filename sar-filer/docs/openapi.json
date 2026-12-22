@@ -340,7 +340,7 @@
     }
   },
   "info": {
-    "description": "Every operation here is also a CLI command (`sar \u003cnoun\u003e \u003cverb\u003e`), a command-palette entry in the web app and, where marked, an MCP tool. They are generated from one registry, so they always match.\n\nAuthenticate with a session cookie (`POST /v1/session`), a per-bank connector token (`Authorization: Bearer sarc_...`, case import only), or the agent token plus `X-Agent`. In development and on the public demo, `X-User: a.rivera` signs you in as that user.",
+    "description": "Every operation here is also a CLI command (`sar \u003cnoun\u003e \u003cverb\u003e`), a command-palette entry in the web app and, where marked, an MCP tool. They are generated from one registry, so they always match.\n\nAuthenticate with a session cookie (`POST /v1/session`), a per-bank connector token (`Authorization: Bearer sarc_...`, case import only), or the agent token plus `X-Agent`. In development and on the public demo, `X-User: a.rivera` signs you in as that user.\n\n**Using an AI agent?** Connect it to the MCP server at `/mcp`; see the [MCP guide](/docs/mcp).",
     "license": {
       "identifier": "Apache-2.0",
       "name": "Apache-2.0"
@@ -415,7 +415,7 @@
     },
     "/v1/audit/verify": {
       "get": {
-        "description": "Recompute the hash chain\n\nCLI: `sar audit verify`. Roles: any. Audit event: —.",
+        "description": "Recompute the hash chain\n\nCLI: `sar audit verify`. Roles: any. Audit event: —. MCP tool: `sar_audit_verify`.",
         "operationId": "audit_verify",
         "parameters": [
           {
@@ -912,7 +912,7 @@
     },
     "/v1/cases": {
       "get": {
-        "description": "The case tracker: backlog, processing, done, attention\n\nCLI: `sar case list`. Roles: analyst, officer, admin. Audit event: case.exported (csv only).",
+        "description": "The case tracker: backlog, processing, done, attention\n\nCLI: `sar case list`. Roles: analyst, officer, admin, agent. Audit event: case.exported (csv only). MCP tool: `sar_case_list`.",
         "operationId": "case_list",
         "parameters": [
           {
@@ -1026,11 +1026,12 @@
         "x-roles": [
           "analyst",
           "officer",
-          "admin"
+          "admin",
+          "agent"
         ]
       },
       "post": {
-        "description": "Load cases: rows of intake fields; upserts open cases by case ID (max 500 per call)\n\nCLI: `sar case add`. Roles: analyst, connector. Audit event: case.created · case.updated · case.import. MCP tool: `sar_case_add`.",
+        "description": "Load cases: rows of intake fields; upserts open cases by case ID (max 500 per call)\n\nCLI: `sar case add`. Roles: analyst, connector, agent. Audit event: case.created · case.updated · case.import. MCP tool: `sar_case_add`.",
         "operationId": "case_add",
         "parameters": [
           {
@@ -1081,13 +1082,14 @@
         "x-cli": "sar case add",
         "x-roles": [
           "analyst",
-          "connector"
+          "connector",
+          "agent"
         ]
       }
     },
     "/v1/cases/{id}": {
       "get": {
-        "description": "One case: intake values, source row, filings, timeline\n\nCLI: `sar case get`. Roles: analyst, officer, admin. Audit event: —.",
+        "description": "One case: intake values, source row, filings, timeline\n\nCLI: `sar case get`. Roles: analyst, officer, admin, agent. Audit event: —. MCP tool: `sar_case_get`.",
         "operationId": "case_get",
         "parameters": [
           {
@@ -1137,7 +1139,8 @@
         "x-roles": [
           "analyst",
           "officer",
-          "admin"
+          "admin",
+          "agent"
         ]
       },
       "patch": {
@@ -1457,7 +1460,7 @@
     },
     "/v1/cases/{id}/sar": {
       "post": {
-        "description": "Start a SAR from the case, prefilled from its intake (unconfirmed)\n\nCLI: `sar case start`. Roles: analyst. Audit event: case.sar_started · draft.created.",
+        "description": "Start a SAR from the case, prefilled from its intake (unconfirmed)\n\nCLI: `sar case start`. Roles: analyst, agent. Audit event: case.sar_started · draft.created. MCP tool: `sar_case_start`.",
         "operationId": "case_start",
         "parameters": [
           {
@@ -1526,7 +1529,8 @@
         ],
         "x-cli": "sar case start",
         "x-roles": [
-          "analyst"
+          "analyst",
+          "agent"
         ]
       }
     },
@@ -1741,7 +1745,7 @@
     },
     "/v1/drafts": {
       "get": {
-        "description": "List drafts and filings\n\nCLI: `sar draft list`. Roles: analyst, officer, admin. Audit event: —.",
+        "description": "List drafts and filings\n\nCLI: `sar draft list`. Roles: analyst, officer, admin, agent. Audit event: —.",
         "operationId": "draft_list",
         "parameters": [
           {
@@ -1791,7 +1795,8 @@
         "x-roles": [
           "analyst",
           "officer",
-          "admin"
+          "admin",
+          "agent"
         ]
       },
       "post": {
@@ -1878,7 +1883,7 @@
     },
     "/v1/drafts/{id}": {
       "get": {
-        "description": "Show a draft with readiness\n\nCLI: `sar draft get`. Roles: analyst, officer, admin. Audit event: —.",
+        "description": "Show a draft with readiness\n\nCLI: `sar draft get`. Roles: analyst, officer, admin, agent. Audit event: —. MCP tool: `sar_draft_get`.",
         "operationId": "draft_get",
         "parameters": [
           {
@@ -1928,7 +1933,8 @@
         "x-roles": [
           "analyst",
           "officer",
-          "admin"
+          "admin",
+          "agent"
         ]
       }
     },
@@ -2187,7 +2193,7 @@
     },
     "/v1/drafts/{id}/readiness": {
       "get": {
-        "description": "Run the readiness rules (exit 1 if not ready)\n\nCLI: `sar draft check`. Roles: analyst, officer, agent. Audit event: —.",
+        "description": "Run the readiness rules (exit 1 if not ready)\n\nCLI: `sar draft check`. Roles: analyst, officer, agent. Audit event: —. MCP tool: `sar_draft_check`.",
         "operationId": "draft_check",
         "parameters": [
           {
@@ -2424,7 +2430,7 @@
     },
     "/v1/fields": {
       "get": {
-        "description": "The field schema and category codes\n\nCLI: `sar fields list`. Roles: any. Audit event: —.",
+        "description": "The field schema and category codes\n\nCLI: `sar fields list`. Roles: any, connector. Audit event: —.",
         "operationId": "fields_list",
         "parameters": [
           {
@@ -2464,7 +2470,8 @@
         ],
         "x-cli": "sar fields list",
         "x-roles": [
-          "any"
+          "any",
+          "connector"
         ]
       }
     },
@@ -2707,7 +2714,7 @@
     },
     "/v1/intake": {
       "get": {
-        "description": "Fields a case file can map to, saved mappings, and suggestions for given headers\n\nCLI: `sar intake fields`. Roles: analyst, officer, admin, connector. Audit event: —.",
+        "description": "Fields a case file can map to, saved mappings, and suggestions for given headers\n\nCLI: `sar intake fields`. Roles: analyst, officer, admin, connector, agent. Audit event: —. MCP tool: `sar_field_list`.",
         "operationId": "intake_fields",
         "parameters": [
           {
@@ -2766,7 +2773,8 @@
           "analyst",
           "officer",
           "admin",
-          "connector"
+          "connector",
+          "agent"
         ]
       }
     },

@@ -80,8 +80,8 @@ Every command takes `--json`; data goes to stdout, logs to stderr; exit 0 ok,
 
 ## Agents
 
-`sar mcp` is a stdio MCP server with three tools: `sar_case_add` (needs a
-connector token in `SAR_TOKEN`), `sar_draft_fill` and `sar_draft_check`. Agents authenticate with `SAR_AGENT_TOKEN` and must attach
+Every copy has an MCP server at `/mcp`, and `sar mcp` serves the same nine tools over
+stdio. See the [MCP guide](docs/MCP.md). Agents authenticate with `SAR_AGENT_TOKEN` and must attach
 evidence to every value; their values stay amber (unconfirmed) until a person
 confirms them. No model is ever called in the filing path.
 
@@ -98,7 +98,7 @@ internal/ack       15-minute receipt poller
 internal/store     Postgres access, append-only hash-chained events
 internal/db        migrations
 internal/web       the front-end (plain HTML/CSS/JS, embedded)
-internal/mcpserver sar_draft_fill / sar_draft_check
+internal/mcpserver MCP server: /mcp over HTTP, sar mcp over stdio
 internal/secrets   secret:// references → env or files
 fixtures/          invented case data for `sar draft load`
 ```

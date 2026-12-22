@@ -159,7 +159,9 @@ func (s *Server) requireRole(cmd registry.Command, h http.HandlerFunc) http.Hand
 		a := actorFrom(r)
 		ok := false
 		for _, role := range cmd.Roles {
-			if role == "any" || a.Has(role) {
+			// "any" means any person or agent. A connector token may only do what
+			// names it: it pushes cases, it does not read filings or the audit trail.
+			if a.Has(role) || (role == "any" && !a.Has("connector")) {
 				ok = true
 			}
 		}

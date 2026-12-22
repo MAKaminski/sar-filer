@@ -137,7 +137,7 @@ flowchart LR
     end
     subgraph AI["Middleware · AI (outside this repo)"]
         AG["Discovery agents · bank's own · call sar_draft_fill"]
-        MCP["sar mcp · stdio server · sar_draft_fill, sar_draft_check, sar_case_add"]
+        MCP["MCP server · /mcp (HTTP) and sar mcp (stdio) · 9 tools"]
     end
     subgraph BE["Back-end"]
         PG[("Postgres 18 [1 vCPU / 512Mi]<br/>bank · sar_case · filing · filing_event<br/>intake_mapping · connector · case_tracker view")]
@@ -151,7 +151,7 @@ flowchart LR
     end
     UI -->|"fetch /v1"| API
     CLI -->|"HTTP /v1"| API
-    AG -->|"MCP tool call"| MCP -->|"PATCH /v1/drafts/:id/fields"| API
+    AG -->|"MCP tool call"| MCP -->|"same /v1 routes"| API
     TM -->|"POST /v1/cases · Bearer sarc_…"| API
     API --> INTAKE
     API --> RULES --> XML
@@ -456,7 +456,7 @@ command takes `--json`, exit codes are 0 ok · 1 user error · 2 upstream.
 - `internal/api/http.go` mounts every route and enforces its roles;
 - `internal/cli/client.go` dispatches `sar <noun> <verb>` and prints `--help`;
 - `GET /v1/commands` feeds the web ⌘K palette;
-- `internal/mcpserver` exposes the entries tagged `mcp_tool`;
+- `internal/mcpserver` serves `registry.Tools` (each names one command) at `/mcp` and over stdio;
 - `sar docs` prints the tables above.
 
 A registry entry without a handler makes the server panic at start, so the

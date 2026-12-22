@@ -68,8 +68,8 @@ func opsHelp() string {
 	return `sar serve     Run the API and UI (flags: --addr, --dev, --poll-interval, --evidence-dir, --seed)
 sar migrate   Apply database migrations (DATABASE_URL)
 sar seed      Load the example banks and cases (DATABASE_URL)
-sar mcp       Serve the sar_draft_fill tool over stdio for discovery agents
-sar docs      Print the registry as Markdown tables (for ARCHITECTURE.md); sar docs openapi [server] prints the OpenAPI spec
+sar mcp       Serve the MCP tools over stdio for agents (sar serve also has them at /mcp over HTTP)
+sar docs      Print the registry as Markdown tables (for ARCHITECTURE.md); sar docs openapi [server] prints the OpenAPI spec, sar docs mcp the MCP tool table
 
 `
 }
@@ -183,14 +183,16 @@ func serve(args []string) error {
 	poller := &ack.Poller{Svc: svc, Interval: *pollEvery, Log: log}
 	go poller.Run(ctx)
 
-	var handler http.Handler = srv.Handler()
+	apiHandler := srv.Handler()
+	mux := http.NewServeMux()
+	mux.Handle("/", apiHandler)
+	mux.Handle("/mcp", mcpserver.Handler(apiHandler, demoMode()))
+	mux.Handle("/docs/mcp", mcpserver.DocsPage(demoMode()))
 	if demoMode() {
-		mux := http.NewServeMux()
 		mux.Handle("/api/cron/reset", demoReset(svc, log))
-		mux.Handle("/", handler)
-		handler = mux
+		mux.Handle("/privacy", http.HandlerFunc(demoPrivacy))
 	}
-	hs := &http.Server{Addr: *addr, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -213,6 +215,10 @@ func docs(args []string) error {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		return enc.Encode(registry.OpenAPI(server))
+	}
+	if len(args) > 0 && args[0] == "mcp" {
+		fmt.Print(mcpserver.ToolTable())
+		return nil
 	}
 	var b strings.Builder
 	b.WriteString("| Command | Args / flags | Does | Route | Roles | Audit event |\n|---|---|---|---|---|---|\n")

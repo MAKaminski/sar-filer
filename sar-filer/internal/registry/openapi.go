@@ -75,7 +75,7 @@ func OpenAPI(serverURL string) map[string]any {
 			"title":       "SAR Filer API",
 			"version":     "1",
 			"summary":     "Load cases, prepare Suspicious Activity Reports and file them with FinCEN.",
-			"description": "Every operation here is also a CLI command (`sar <noun> <verb>`), a command-palette entry in the web app and, where marked, an MCP tool. They are generated from one registry, so they always match.\n\nAuthenticate with a session cookie (`POST /v1/session`), a per-bank connector token (`Authorization: Bearer sarc_...`, case import only), or the agent token plus `X-Agent`. In development and on the public demo, `X-User: a.rivera` signs you in as that user.",
+			"description": "Every operation here is also a CLI command (`sar <noun> <verb>`), a command-palette entry in the web app and, where marked, an MCP tool. They are generated from one registry, so they always match.\n\nAuthenticate with a session cookie (`POST /v1/session`), a per-bank connector token (`Authorization: Bearer sarc_...`, case import only), or the agent token plus `X-Agent`. In development and on the public demo, `X-User: a.rivera` signs you in as that user.\n\n**Using an AI agent?** Connect it to the MCP server at `/mcp`; see the [MCP guide](/docs/mcp).",
 			"license":     map[string]any{"name": "Apache-2.0", "identifier": "Apache-2.0"},
 		},
 		"servers":  []map[string]any{{"url": serverURL}},

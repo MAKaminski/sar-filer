@@ -38,12 +38,13 @@ receipt. [Play it in your browser](https://cdn.jsdelivr.net/gh/MAKaminski/sar-fi
 
 SAR Filer is free and open source under the [Apache 2.0 license](LICENSE). Anyone, including a bank,
 credit union or vendor, may use, change and run it, commercially or not, with no fee and no sign-up.
-There are three ways in:
+There are four ways in:
 
 | Way | For | Start |
 |---|---|---|
 | **Live demo** | Seeing it work in two minutes | <https://sar-filer-demo.vercel.app> |
 | **Your own copy** | Evaluating with your team, building on it | `docker compose up --build` (below), or [host it on Vercel with Neon Postgres](sar-filer/README.md#host-it-on-vercel) |
+| **An AI agent** | Working your backlog from Claude, Cursor or your own agent | MCP server at `https://sar-filer-demo.vercel.app/mcp`, no sign-in · [MCP guide](sar-filer/docs/MCP.md) |
 | **The API** | Connecting your alert or case system, scripting, agents | [API guide](sar-filer/docs/API.md) · [OpenAPI spec](sar-filer/docs/openapi.json) · [interactive reference](https://sar-filer-demo.vercel.app/docs/api) |
 
 Before filing real reports, read [Status](#status): it is not yet production-ready for a bank.
@@ -76,7 +77,7 @@ The design, data model, diagrams and performance budgets are in
 | BSA officer | Reviews the exact file and files it with FinCEN, with four-eyes enforced |
 | Admin | Connects a bank in a five-step wizard; 25 sandbox test reports must pass before going live |
 | Examiner or auditor | Reads or exports a tamper-evident audit trail per filing |
-| Engineers and agents | Same verbs as a CLI (`sar <noun> <verb> --json`) and as MCP tools |
+| Engineers and agents | Same verbs as a CLI (`sar <noun> <verb> --json`) and as [MCP tools](sar-filer/docs/MCP.md) |
 
 ## Design choices
 
@@ -94,7 +95,7 @@ The design, data model, diagrams and performance budgets are in
 | File import | Analyst | `/cases/import`: drop a CSV or JSON export. Columns are matched to SAR fields automatically, you check the match, a dry run reports every row, then import. The mapping is remembered per source system. |
 | Connected system | Admin, once | Issue a connector token on the same screen. Your monitoring or case system posts to `POST /v1/cases`. The token works for one bank and can only add cases. |
 | Script | Engineer | `sar case add alerts.csv --source tm-alerts --save-mapping` |
-| Agent | Your agents | MCP tool `sar_case_add` |
+| Agent | Your agents | MCP tool `sar_case_add`, at `/mcp` |
 
 Re-sending a case updates it while it is still open; once a SAR is started or the case is closed,
 later pushes leave it alone and say so. Starting a SAR prefills the draft from the case, with every

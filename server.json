@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.MAKaminski/sar-filer",
+  "title": "SAR Filer",
+  "description": "Load bank alerts, start FinCEN SAR drafts and suggest values with evidence. Public demo data.",
+  "version": "0.2.0",
+  "websiteUrl": "https://sar-filer-demo.vercel.app/docs/mcp",
+  "repository": { "url": "https://github.com/MAKaminski/sar-filer", "source": "github" },
+  "remotes": [{ "type": "streamable-http", "url": "https://sar-filer-demo.vercel.app/mcp" }]
+}
