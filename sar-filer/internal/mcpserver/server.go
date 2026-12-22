@@ -190,7 +190,7 @@ func add[In any](s *mcp.Server, demo bool, name string, fn func(In) (out, error)
 		}
 		desc, closed := t.Description, false
 		if demo && !t.ReadOnly {
-			desc += " Public demo: use invented data only; every visitor can see it until the daily reset."
+			desc += " On this public demo, entries are visible to every visitor until the daily reset."
 		}
 		destructive := t.Destructive
 		mcp.AddTool(s, &mcp.Tool{Name: t.Name, Title: t.Title, Description: desc,

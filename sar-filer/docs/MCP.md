@@ -25,9 +25,9 @@ tell me what is still missing."
 
 | Tool | Kind | Does | Same as |
 |---|---|---|---|
-| `sar_case_list` | read | List cases on the bank's SAR tracker with stage, subject, amount and FinCEN deadline. Filter by group (backlog, processing, done, attention) or search by case ID or subject. Returns the case's id, which the other tools take. | `sar case list` |
+| `sar_case_list` | read | List cases on the bank's SAR tracker with stage, subject, amount and FinCEN deadline. Filter by group (backlog, processing, done, attention) or search by case ID or subject. Returns each case's id. | `sar case list` |
 | `sar_case_get` | read | Get one case: its imported values, the source record, and the SAR drafts and filings on it with their IDs and status. | `sar case get` |
-| `sar_field_list` | read | List the field keys sar_case_add accepts and the field paths and category codes sar_draft_fill accepts. | `sar intake fields` |
+| `sar_field_list` | read | List the field keys a case accepts, and the field paths and category codes a SAR draft accepts. | `sar intake fields` |
 | `sar_draft_get` | read | Get a SAR draft: every field with its value, source and whether a person has confirmed it. | `sar draft get` |
 | `sar_draft_check` | read | Run the completeness rules on a SAR draft. Returns what is missing and what still needs a person to confirm. | `sar draft check` |
 | `sar_audit_verify` | read | Recompute the hash chain over the bank's audit trail and report whether any event was changed. | `sar audit verify` |

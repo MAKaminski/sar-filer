@@ -15,11 +15,11 @@ type Tool struct {
 // missing on purpose: a person does those.
 var Tools = []Tool{
 	{Name: "sar_case_list", Title: "List cases", Command: "case list", ReadOnly: true,
-		Description: "List cases on the bank's SAR tracker with stage, subject, amount and FinCEN deadline. Filter by group (backlog, processing, done, attention) or search by case ID or subject. Returns the case's id, which the other tools take."},
+		Description: "List cases on the bank's SAR tracker with stage, subject, amount and FinCEN deadline. Filter by group (backlog, processing, done, attention) or search by case ID or subject. Returns each case's id."},
 	{Name: "sar_case_get", Title: "Get a case", Command: "case get", ReadOnly: true,
 		Description: "Get one case: its imported values, the source record, and the SAR drafts and filings on it with their IDs and status."},
 	{Name: "sar_field_list", Title: "List field names", Command: "intake fields", ReadOnly: true,
-		Description: "List the field keys sar_case_add accepts and the field paths and category codes sar_draft_fill accepts."},
+		Description: "List the field keys a case accepts, and the field paths and category codes a SAR draft accepts."},
 	{Name: "sar_draft_get", Title: "Get a SAR draft", Command: "draft get", ReadOnly: true,
 		Description: "Get a SAR draft: every field with its value, source and whether a person has confirmed it."},
 	{Name: "sar_draft_check", Title: "Check a SAR draft", Command: "draft check", ReadOnly: true,
