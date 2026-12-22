@@ -166,6 +166,13 @@ function parseCSV(text) {
 }
 
 // ---------- screens ----------
+// The sample export is written as of 2026-12-22. Move its activity dates (all in
+// 2026; dates of birth are older) by the days since, so no alert arrives overdue.
+const freshSample = csv => {
+  const days = Math.floor((Date.now() - Date.UTC(2026, 11, 22)) / 864e5);
+  return csv.replace(/\b2026-\d{2}-\d{2}\b/g, d => new Date(Date.parse(d) + days * 864e5).toISOString().slice(0, 10));
+};
+
 const VIEWS = {
   async login() {
     const hint = 'Try a.rivera (analyst), m.chen (BSA officer) or j.ortiz (admin) at examplecb.com';
@@ -349,7 +356,7 @@ const VIEWS = {
         await suggest(); draw();
       };
       if (f) f.onchange = () => take(f.files[0]);
-      const sb = $('#sample'); if (sb) sb.onclick = async () => { try { const r = await fetch('/samples/alerts_2026-12.csv'); take(new File([await r.text()], 'alerts_2026-12.csv', {type: 'text/csv'})); } catch (e) { toast('Could not load the sample: ' + e.message, true); } };
+      const sb = $('#sample'); if (sb) sb.onclick = async () => { try { const r = await fetch('/samples/alerts_2026-12.csv'); take(new File([freshSample(await r.text())], `alerts_${new Date().toISOString().slice(0, 7)}.csv`, {type: 'text/csv'})); } catch (e) { toast('Could not load the sample: ' + e.message, true); } };
       if (drop) { drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over'); drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]); }; }
       app.querySelectorAll('select[data-col]').forEach(s => s.onchange = () => { st.mapping[st.headers[+s.dataset.col]] = s.value; st.checked = null; draw(); });
       const src = $('#src'); if (src) src.onchange = async () => { st.source = src.value.trim().toLowerCase() || 'import'; await suggest(); st.checked = null; draw(); };
