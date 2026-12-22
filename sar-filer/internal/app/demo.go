@@ -73,7 +73,7 @@ func demoReset(svc *api.Service, log *slog.Logger) http.HandlerFunc {
 // such route: its operator holds the data and writes their own.
 func demoPrivacy(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAR Filer demo privacy notice</title><style>%s</style></head><body><main>
+	fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><title>SAR Filer demo privacy notice</title><style>%s</style></head><body><main>
 <nav><a href="/">SAR Filer</a> · <a href="/docs/mcp">MCP</a> · <a href="/docs/api">API reference</a></nav>
 <h1>Privacy notice for the SAR Filer public demo</h1>
 <p>Last updated 2026-12-22. This covers the demo at sar-filer-demo.vercel.app: its website, API and MCP server. If you run your own copy, the data stays with you and this notice does not apply.</p>

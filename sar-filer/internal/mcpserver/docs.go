@@ -49,7 +49,7 @@ func DocsPage(demo bool) http.Handler {
 			fmt.Fprintf(&rows, `<tr><td><b>%s</b><br><code>%s</code></td><td>%s</td><td>%s</td></tr>`, html.EscapeString(t.Title), t.Name, kind(t), html.EscapeString(t.Description))
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAR Filer MCP server</title><style>%s</style></head><body><main>
+		fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><title>SAR Filer MCP server</title><style>%s</style></head><body><main>
 <nav><a href="/">SAR Filer</a> · <a href="/docs/api">API reference</a> · <a href="https://github.com/MAKaminski/sar-filer">GitHub</a></nav>
 <h1>Connect an AI agent to SAR Filer</h1>
 <p>SAR Filer has an MCP server, so Claude and other agents can load cases, start SAR drafts and suggest values with evidence.</p>
