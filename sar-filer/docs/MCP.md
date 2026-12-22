@@ -56,9 +56,9 @@ actions are in the audit trail as `agent:<name>`.
 claude mcp add --transport http sar-filer https://your-host/mcp --header "Authorization: Bearer $SAR_AGENT_TOKEN"
 ```
 
-Add an `X-Agent: <name>` header to choose the name in the audit trail (default `mcp`). There is no OAuth
-sign-in yet, so your own copy works with clients that can send a header, such as Claude Code and Cursor,
-but not as a custom connector on claude.ai.
+Add an `X-Agent: <name>` header to choose the name in the audit trail (default `mcp`). On
+claude.ai, add your URL as a custom connector and enter the header `Authorization: Bearer <token>`; your
+server must be reachable from the internet over HTTPS. There is no OAuth sign-in yet.
 
 The agent token can read cases and drafts, so give it only to agents allowed to see SAR information.
 

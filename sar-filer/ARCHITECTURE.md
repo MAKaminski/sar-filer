@@ -339,6 +339,7 @@ with `curl` (5 runs, worst shown) and `ps`.
 | 28 | Infrastructure | public demo cold start | first request after idle | ≤ 1 s | 1 s | ~0.9 s incl. Neon compute wake (2026-12-22) | at budget | curl |
 | 29 | Infrastructure | public demo daily reset | drop, migrate, reseed | — | 3 s | 1.8 s (2026-12-22) | ok | curl on `/api/cron/reset` |
 | 30 | Infrastructure | public demo cost | monthly | $0 | $0 | Vercel Hobby + Neon free (0.25 CU, 1 GB) | ok | billing pages |
+| 31 | Middleware — AI | `/mcp` tool call (`sar_case_list`) | end to end, warm | ≤ 300 ms | 200 ms | 148–157 ms, 5 calls (2026-12-22) | ok | curl |
 
 Capacity: a community bank files tens of SARs a month. Peak RPS is well under
 1; one replica of each container is the sizing. Little's law at 1 RPS × 0.3 s =
