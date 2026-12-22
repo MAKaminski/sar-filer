@@ -14,12 +14,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/rules"
-	"github.com/modularequity/sar-filer/internal/sarxml"
-	"github.com/modularequity/sar-filer/internal/secrets"
-	"github.com/modularequity/sar-filer/internal/store"
-	"github.com/modularequity/sar-filer/internal/transport"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/rules"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/sarxml"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/secrets"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/store"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/transport"
 )
 
 // Service is the one place the product's rules live.

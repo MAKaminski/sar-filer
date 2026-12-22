@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/api"
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/sample"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/api"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/sample"
 )
 
 // Load writes the example tenants and cases through the service, so every

@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/registry"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/registry"
 )
 
 // Client talks to the API.

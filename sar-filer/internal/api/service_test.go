@@ -9,12 +9,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/modularequity/sar-filer/internal/db"
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/rules"
-	"github.com/modularequity/sar-filer/internal/sample"
-	"github.com/modularequity/sar-filer/internal/secrets"
-	"github.com/modularequity/sar-filer/internal/store"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/db"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/rules"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/sample"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/secrets"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/store"
 )
 
 // These tests need Postgres: set TEST_DATABASE_URL (a scratch database; the

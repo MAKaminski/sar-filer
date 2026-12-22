@@ -17,8 +17,8 @@ import (
 	"github.com/moov-io/fincen/pkg/schema"
 	sa "github.com/moov-io/fincen/pkg/suspicious_activity"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/rules"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/rules"
 )
 
 // Built is the frozen file.

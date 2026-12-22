@@ -5,7 +5,7 @@ package sample
 import (
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
 )
 
 // ExampleCommunityBank is the live tenant of the prototype.

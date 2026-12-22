@@ -11,7 +11,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/modularequity/sar-filer/internal/cli"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/cli"
 )
 
 type FillField struct {

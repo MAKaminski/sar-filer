@@ -22,8 +22,8 @@ import (
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/secrets"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/secrets"
 )
 
 // Sent describes where the file went.

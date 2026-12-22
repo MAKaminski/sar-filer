@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/api"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/api"
 )
 
 type Poller struct {

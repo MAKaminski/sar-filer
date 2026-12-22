@@ -15,3 +15,6 @@ evidence/
 /sar
 /bin/
 /dist/
+
+# product blueprint: kept local, never published
+docs/sar-file-blueprint.html

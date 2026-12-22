@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/modularequity/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
 )
 
 func bankBodyFromYAML(y []byte) (map[string]any, error) {

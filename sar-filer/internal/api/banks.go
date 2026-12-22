@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"gopkg.in/yaml.v3"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/sample"
-	"github.com/modularequity/sar-filer/internal/sarxml"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/sample"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/sarxml"
 )
 
 // CreateBank is wizard step 1. A new bank starts in sandbox with status draft.

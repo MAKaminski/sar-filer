@@ -1,7 +1,7 @@
 # sar-filer — architecture
 
-One-click "File with FinCEN" for suspicious activity reports (SARs). Built from
-`docs/sar-file-blueprint.html` (the spec) on 2026-12-20. Every name here is the
+One-click "File with FinCEN" for suspicious activity reports (SARs). Built from a
+product blueprint (not included in this repository) on 2026-12-20. Every name here is the
 name in the code: tables, routes, screens, registry commands.
 
 All bank, case, person and amount data in this repository is invented.

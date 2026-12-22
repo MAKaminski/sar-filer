@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/modularequity/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
 )
 
 var ErrNotFound = errors.New("not found")

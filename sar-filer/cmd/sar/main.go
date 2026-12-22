@@ -16,16 +16,16 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/ack"
-	"github.com/modularequity/sar-filer/internal/api"
-	"github.com/modularequity/sar-filer/internal/cli"
-	"github.com/modularequity/sar-filer/internal/db"
-	"github.com/modularequity/sar-filer/internal/mcpserver"
-	"github.com/modularequity/sar-filer/internal/registry"
-	"github.com/modularequity/sar-filer/internal/secrets"
-	"github.com/modularequity/sar-filer/internal/seed"
-	"github.com/modularequity/sar-filer/internal/store"
-	"github.com/modularequity/sar-filer/internal/web"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/ack"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/api"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/cli"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/db"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/mcpserver"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/registry"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/secrets"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/seed"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/store"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/web"
 )
 
 func main() {

@@ -1,4 +1,4 @@
-module github.com/modularequity/sar-filer
+module github.com/MAKaminski/sar-filer/sar-filer
 
 go 1.27.4
 

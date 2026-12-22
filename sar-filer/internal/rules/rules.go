@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
 )
 
 // Spec describes one known field path: what it is, whether it is required,

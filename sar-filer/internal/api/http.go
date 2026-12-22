@@ -20,11 +20,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/registry"
-	"github.com/modularequity/sar-filer/internal/rules"
-	"github.com/modularequity/sar-filer/internal/store"
-	"github.com/modularequity/sar-filer/internal/transport"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/registry"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/rules"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/store"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/transport"
 )
 
 // Server is the HTTP surface. Every route here is a registry entry.

@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/secrets"
-	"github.com/modularequity/sar-filer/internal/store"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/secrets"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/store"
 )
 
 // WebhookSender posts filing.status_changed to the bank's case system.

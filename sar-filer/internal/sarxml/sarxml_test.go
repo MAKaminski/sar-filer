@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/modularequity/sar-filer/internal/model"
-	"github.com/modularequity/sar-filer/internal/rules"
-	"github.com/modularequity/sar-filer/internal/sample"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/model"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/rules"
+	"github.com/MAKaminski/sar-filer/sar-filer/internal/sample"
 )
 
 func TestBuildSampleCasePassesSchema(t *testing.T) {
