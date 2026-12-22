@@ -18,3 +18,5 @@ evidence/
 
 # product blueprint: kept local, never published
 docs/sar-file-blueprint.html
+.vercel
+.env*

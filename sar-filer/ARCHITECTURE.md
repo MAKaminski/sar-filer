@@ -192,6 +192,22 @@ Pattern table (minimal and repetitive):
 | Imported values land unconfirmed with evidence | case → draft | Same rule as agent writes: source `import:<system>`, evidence `case:<id>#<source> row n`, amber until a person confirms. |
 | Transport interface `Send`, `ListAcks` | sftp, manual_upload, sandbox_local | New channel = one more implementation, no change elsewhere. |
 
+### Public demo deployment (2026-12-22)
+
+`https://sar-filer-demo.vercel.app` is the same binary, built from `cmd/server` by Vercel's Go preset
+(`vercel.json`), running as a Vercel function in iad1 against a Neon Postgres 18 database in
+us-east-1. `SAR_DEMO=1` (`internal/app/demo.go`) changes four things and nothing else:
+
+| Change | Why |
+|---|---|
+| `transport.Options.DemoRoot`: every bank uses the local FinCEN simulator, forced under one temp folder | A public server must never connect out (SFTP) or write to a path a visitor chose |
+| The file and test-batch handlers fetch the simulator's acknowledgment in the same request | Function instances do not share a disk, so the receipt must be read where the file was written |
+| Webhooks off; one-click demo sign-in; a banner on every screen | No outbound calls; visitors are told the data is invented and resets |
+| Vercel Cron calls `GET /api/cron/reset` at 08:00 UTC with `CRON_SECRET` | Drops the schema, migrates and reseeds, so nothing a visitor typed survives a day |
+
+Evidence uploads land in the function's temp folder and may vanish between requests on the demo.
+A bank's deployment is the Docker image with `SAR_DEMO` unset.
+
 ## 3. Sequence diagrams
 
 Main flow, with the p95 budget per hop on the user-facing path. Measured
@@ -318,6 +334,11 @@ with `curl` (5 runs, worst shown) and `ps`.
 | 23 | Middleware | `POST /v1/cases` 500 new rows | p95 write | ≤ 800 ms | 400 ms | 301 ms (2026-12-21); bank-row lock held for that one transaction | ok | curl |
 | 24 | Middleware | import of 10,000 rows | end to end | — | — | ≈ 20 calls × 0.3 s ≈ 6 s; the lock is released between calls | est. | from row 23 |
 | 25 | Infrastructure | sar container after the 500-row pushes | memory | ≤ 128Mi | — | 14.6 MiB (2026-12-21) | ok, 89 % headroom | `docker stats` |
+| 26 | Middleware | public demo `GET /v1/cases?group=backlog` (Vercel iad1 → Neon us-east-1) | p95 read | ≤ 300 ms | 200 ms | 176 ms worst of 7 warm; 917 ms once after idle (2026-12-22) | ok warm; cold path over | curl from US East |
+| 27 | Middleware | public demo: load case → file SAR → receipt | end to end, 8 calls | — | 3 s | 2.46 s (`docs/api-quickstart.sh`, 2026-12-22) | ok | `time` |
+| 28 | Infrastructure | public demo cold start | first request after idle | ≤ 1 s | 1 s | ~0.9 s incl. Neon compute wake (2026-12-22) | at budget | curl |
+| 29 | Infrastructure | public demo daily reset | drop, migrate, reseed | — | 3 s | 1.8 s (2026-12-22) | ok | curl on `/api/cron/reset` |
+| 30 | Infrastructure | public demo cost | monthly | $0 | $0 | Vercel Hobby + Neon free (0.25 CU, 1 GB) | ok | billing pages |
 
 Capacity: a community bank files tens of SARs a month. Peak RPS is well under
 1; one replica of each container is the sizing. Little's law at 1 RPS × 0.3 s =

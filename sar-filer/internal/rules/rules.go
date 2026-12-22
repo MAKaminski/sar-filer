@@ -246,7 +246,7 @@ func truthy(f model.Fields, path string) bool {
 
 // Check runs the readiness rules over a draft's fields.
 func Check(fields model.Fields) Readiness {
-	r := Readiness{}
+	r := Readiness{Issues: []Issue{}} // [] not null: clients iterate it
 	for _, s := range Specs {
 		if !s.Required {
 			continue

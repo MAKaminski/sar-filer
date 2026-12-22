@@ -34,5 +34,7 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://sar:sar@localhost:5432/sar_test?sslmode=disable
         run: go test ./...
+      - name: OpenAPI spec matches the registry
+        run: go run ./cmd/sar docs openapi https://sar-filer-demo.vercel.app | diff -u docs/openapi.json -
       - name: docker build
         run: docker build -t sar-filer:ci .

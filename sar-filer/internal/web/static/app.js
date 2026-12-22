@@ -103,7 +103,8 @@ function topBar() {
   const on = NAV_OF[S.route];
   const me = S.me || {};
   const banks = (me.banks || []).map(b => `<option value="${esc(b.id)}" ${b.id === me.bank ? 'selected' : ''}>${esc(b.legal_name)}</option>`).join('');
-  return `<div class="top"><a class="brand" href="/cases">${icon('ready', 24)} SAR Filing</a><nav>${[['cases', 'Cases'], ['queue', 'Drafts'], ['filings', 'Filings'], ['audit', 'Audit'], ['banks', 'Settings']].map(([k, l]) => `<a href="/${k === 'banks' ? 'settings/banks' : k}" class="${on === k ? 'on' : ''}">${l}</a>`).join('')}</nav><span class="sp"></span>
+  const demo = me.demo ? `<div class="demobar" role="note"><b>Public demo.</b> Invented data only: never enter real customer or SAR information. Reports go to a built-in FinCEN simulator, never to FinCEN. Everything resets daily at 08:00 UTC. <a href="https://github.com/MAKaminski/sar-filer">Run your own copy</a></div>` : '';
+  return demo + `<div class="top"><a class="brand" href="/cases">${icon('ready', 24)} SAR Filing</a><nav>${[['cases', 'Cases'], ['queue', 'Drafts'], ['filings', 'Filings'], ['audit', 'Audit'], ['banks', 'Settings']].map(([k, l]) => `<a href="/${k === 'banks' ? 'settings/banks' : k}" class="${on === k ? 'on' : ''}">${l}</a>`).join('')}<a href="/docs/api" target="_blank" rel="noopener" title="API reference (OpenAPI)">API ↗</a></nav><span class="sp"></span>
   <span class="who">${(me.banks || []).length > 1 ? `<select id="bankpick" aria-label="Bank">${banks}</select>` : `<b>${esc(me.bank_name || '')}</b>`} · ${esc(who(me.user))} <span class="roles">${esc(roles().join(', ') || 'no role')}</span><span class="chip" title="Transport">${esc(me.environment || '')} · ${esc(me.transport || '')}</span><button id="palbtn" title="Command palette"><span class="kbd">⌘K</span></button><button id="logout">Sign out</button></span></div>`;
 }
 function wire() {
@@ -173,8 +174,15 @@ const VIEWS = {
       <button class="btn pri hot" type="submit">Continue with SSO <span class="kbd">Enter</span></button>
       <div id="lerr"></div>
       <div class="note">Your bank's single sign-on. Roles come from your bank's directory groups (wizard step 3).</div>
-      <div class="note" id="devhint" hidden>Development sign-in: ${esc(hint)}.</div></form></div>`;
-    fetch('/healthz').then(() => $('#devhint').hidden = false);
+      <div class="note" id="devhint" hidden>Development sign-in: ${esc(hint)}.</div>
+      <div id="demohint" hidden><div class="demobar in"><b>Public demo.</b> Invented data only. Never enter real customer or SAR information. Reports go to a FinCEN simulator, never to FinCEN. Resets daily.</div>
+        <div class="note">Sign in as one of the example bank's staff:</div>
+        <div class="row demousers">${[['a.rivera', 'Analyst', 'loads cases, prepares SARs'], ['m.chen', 'BSA officer', 'approves and files'], ['j.ortiz', 'Admin', 'connects banks']].map(([u, r, d]) => `<button type="button" class="btn" data-demo="${u}@examplecb.com"><b>${r}</b><small>${d}</small></button>`).join('')}</div></div></form></div>`;
+    fetch('/healthz').then(r => r.json()).then(h => {
+      if (!h.demo) { $('#devhint').hidden = false; return; }
+      $('#demohint').hidden = false;
+      document.querySelectorAll('[data-demo]').forEach(b => b.onclick = () => { $('input[name=email]').value = b.dataset.demo; $('#loginf').requestSubmit(); });
+    }).catch(() => {});
     $('#loginf').onsubmit = async e => {
       e.preventDefault(); const btn = e.target.querySelector('button'); btn.classList.add('busy');
       try { await api('POST', '/v1/session', {email: e.target.email.value}); S.me = null; nav('/cases'); }
@@ -284,7 +292,7 @@ const VIEWS = {
     const draw = () => {
       const step = !st.rows.length ? 1 : !st.result ? 2 : 3;
       let body;
-      if (step === 1) body = `<div class="panel drop" id="drop"><b>Drop your alert or case export here</b><span class="note">CSV with a header row, or a JSON array of objects. Up to 10,000 rows. Columns are matched to SAR fields; you check the match next.</span><label class="btn pri">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json" hidden></label></div>`;
+      if (step === 1) body = `<div class="panel drop" id="drop"><b>Drop your alert or case export here</b><span class="note">CSV with a header row, or a JSON array of objects. Up to 10,000 rows. Columns are matched to SAR fields; you check the match next.</span><label class="btn pri">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json" hidden></label><button type="button" class="btn" id="sample">No file handy? Use the sample (12 invented alerts)</button></div>`;
       else if (step === 2) {
         const mapped = Object.values(st.mapping).filter(Boolean);
         const hasId = mapped.includes('case_id'); const dup = mapped.filter((k, i) => mapped.indexOf(k) !== i);
@@ -333,6 +341,7 @@ const VIEWS = {
         await suggest(); draw();
       };
       if (f) f.onchange = () => take(f.files[0]);
+      const sb = $('#sample'); if (sb) sb.onclick = async () => { try { const r = await fetch('/samples/alerts_2026-12.csv'); take(new File([await r.text()], 'alerts_2026-12.csv', {type: 'text/csv'})); } catch (e) { toast('Could not load the sample: ' + e.message, true); } };
       if (drop) { drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over'); drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]); }; }
       app.querySelectorAll('select[data-col]').forEach(s => s.onchange = () => { st.mapping[st.headers[+s.dataset.col]] = s.value; st.checked = null; draw(); });
       const src = $('#src'); if (src) src.onchange = async () => { st.source = src.value.trim().toLowerCase() || 'import'; await suggest(); st.checked = null; draw(); };
@@ -387,7 +396,7 @@ const VIEWS = {
     };
     const groups = []; for (const sp of sc.specs) { if (sp.path === 'narrative.text') continue; let g = groups.find(x => x.g === sp.group); if (!g) groups.push(g = {g: sp.group, rows: []}); g.rows.push(fieldRow(sp)); }
     const rd = f.readiness; const pct = Math.round(100 * rd.confirmed / Math.max(1, rd.required));
-    const issues = rd.issues.map(i => `<div class="f" style="grid-template-columns:14px 1fr"><span class="dot ${i.level === 'missing' || i.level === 'invalid' ? 'bad' : 'warn'}"></span><span>${esc(i.message)}${i.source ? ` <small>(${esc(i.source)})</small>` : ''}</span></div>`).join('') || `<div class="f" style="grid-template-columns:14px 1fr"><span class="dot ok"></span><span>All required fields confirmed. Send runs the FinCEN schema check.</span></div>`;
+    const issues = (rd.issues || []).map(i => `<div class="f" style="grid-template-columns:14px 1fr"><span class="dot ${i.level === 'missing' || i.level === 'invalid' ? 'bad' : 'warn'}"></span><span>${esc(i.message)}${i.source ? ` <small>(${esc(i.source)})</small>` : ''}</span></div>`).join('') || `<div class="f" style="grid-template-columns:14px 1fr"><span class="dot ok"></span><span>All required fields confirmed. Send runs the FinCEN schema check.</span></div>`;
     const narr = f.fields['narrative.text'] || {};
     const loads = (f.events || []).filter(e => e.action === 'load.added');
     const typeChip = {initial: 'Initial report', correct: 'Corrected report', continuing: 'Continuing activity'}[f.type] || esc(f.type);

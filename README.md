@@ -19,13 +19,36 @@ SAR Filer replaces that last mile:
 4. **Receipt.** FinCEN's acknowledgment and BSA ID come back automatically.
 5. **Audit.** Every action by every person and agent lands in an append-only, hash-chained audit trail.
 
+## Try it now
+
+**Live demo: <https://sar-filer-demo.vercel.app>**. No sign-up: pick Analyst, BSA officer or Admin on
+the sign-in page. It runs on invented data, sends reports to a built-in FinCEN simulator (never to
+FinCEN) and resets every day at 08:00 UTC. Never enter real customer or SAR information there.
+
+![Importing alerts, opening a case and starting a SAR in the live demo](sar-filer/docs/launch/flow.gif)
+
 ## Watch the walkthrough
 
-[▶ 5-minute narrated demo](sar-filer/docs/demo/sar-filer-demo.mp4) shows the problem, who uses the tool, and
-the full flow from draft to FinCEN receipt. Captions are included. It uses invented data and a
-local FinCEN simulator.
+[![Watch the 5-minute narrated walkthrough](sar-filer/docs/launch/video-poster.png)](https://cdn.jsdelivr.net/gh/MAKaminski/sar-filer@main/sar-filer/docs/demo/sar-filer-demo.mp4)
 
-## Try it
+A 5-minute narrated demo: the problem, who uses the tool, and the full flow from draft to FinCEN
+receipt. [Play it in your browser](https://cdn.jsdelivr.net/gh/MAKaminski/sar-filer@main/sar-filer/docs/demo/sar-filer-demo.mp4) or [get the file with captions](sar-filer/docs/demo/).
+
+## Use it
+
+SAR Filer is free and open source under the [Apache 2.0 license](LICENSE). Anyone, including a bank,
+credit union or vendor, may use, change and run it, commercially or not, with no fee and no sign-up.
+There are three ways in:
+
+| Way | For | Start |
+|---|---|---|
+| **Live demo** | Seeing it work in two minutes | <https://sar-filer-demo.vercel.app> |
+| **Your own copy** | Evaluating with your team, building on it | `docker compose up --build` (below), or [host it on Vercel with Neon Postgres](sar-filer/README.md#host-it-on-vercel) |
+| **The API** | Connecting your alert or case system, scripting, agents | [API guide](sar-filer/docs/API.md) · [OpenAPI spec](sar-filer/docs/openapi.json) · [interactive reference](https://sar-filer-demo.vercel.app/docs/api) |
+
+Before filing real reports, read [Status](#status): it is not yet production-ready for a bank.
+
+## Run your own copy
 
 ```bash
 git clone https://github.com/MAKaminski/sar-filer && cd sar-filer/sar-filer
@@ -41,6 +64,7 @@ Open <http://localhost:8080> and sign in with one of the test users:
 | `j.ortiz@examplecb.com` | Admin: connects banks to FinCEN |
 
 The full guide, CLI and agent interface are in [`sar-filer/README.md`](sar-filer/README.md).
+The API guide is [`sar-filer/docs/API.md`](sar-filer/docs/API.md).
 The design, data model, diagrams and performance budgets are in
 [`sar-filer/ARCHITECTURE.md`](sar-filer/ARCHITECTURE.md).
 
@@ -57,7 +81,8 @@ The design, data model, diagrams and performance budgets are in
 ## Design choices
 
 - **No AI in the filing path.** Agents may suggest values with evidence; only people confirm and file.
-- **Your data stays yours.** A single Go binary and your own Postgres. No hosted service.
+- **Your data stays yours.** A single Go binary and your own Postgres. The public demo is the only
+  hosted copy, and it holds invented data only.
 - **FinCEN's formats.** SAR XML built and validated against FinCEN's schema with
   [moov-io/fincen](https://github.com/moov-io/fincen); transport by SFTP to FinCEN's SDTM, or manual upload.
 - **Append-only audit.** Events are SHA-256 hash-chained and the database role cannot update or delete them.
@@ -86,7 +111,7 @@ This is an early release. **It is not yet production-ready for a bank.** What is
 - What a bank's vendor review will ask for: encryption at rest, backups, five-year retention
   controls, a penetration test, and a hosted deployment guide.
 
-What works today: case import and tracking, drafting, four-eyes approval and filing, tested end
+What works today: the live demo, the API, case import and tracking, drafting, four-eyes approval and filing, tested end
 to end against a local FinCEN simulator. The SFTP transport is implemented but not yet exercised
 against FinCEN. Use it to evaluate and build on, and talk to your compliance team before filing
 real reports.

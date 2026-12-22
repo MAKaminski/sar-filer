@@ -52,11 +52,25 @@ type Options struct {
 	// AllowLocalInProduction lets a production bank use the local simulator.
 	// Only `sar serve --dev` sets this; a real deployment never does.
 	AllowLocalInProduction bool
+	// DemoRoot, when set, is the public demo: only the local simulator is
+	// allowed, and every bank's simulator folder is forced under DemoRoot, so
+	// no one can make the server connect out or write anywhere else.
+	DemoRoot string
 }
 
 // For returns the transport a bank's config selects.
 func For(cfg model.BankConfig, sec secrets.Store, opt Options) (Transport, error) {
 	t := cfg.Transport
+	if opt.DemoRoot != "" {
+		if t.Mode != "sandbox_local" {
+			return nil, fmt.Errorf("public demo: reports only go to the built-in FinCEN simulator, never to FinCEN")
+		}
+		name := filepath.Base(filepath.Clean("/" + t.LocalDir))
+		if name == "/" || name == "." || name == ".." {
+			name = "bank"
+		}
+		return &Local{Dir: filepath.Join(opt.DemoRoot, name), Inbox: "inbox", Acks: "acks"}, nil
+	}
 	switch t.Mode {
 	case "sftp":
 		return &SFTP{cfg: t, secrets: sec}, nil

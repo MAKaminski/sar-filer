@@ -87,7 +87,12 @@ func (s *Server) resolveBank(ctx context.Context, id Identity, hdr string) (*mod
 		want = id.BankID
 	}
 	if want != "" {
-		return s.Svc.Store.GetBank(ctx, want)
+		b, err := s.Svc.Store.GetBank(ctx, want)
+		// A session can outlive its bank (the public demo resets daily); with
+		// no explicit X-Bank, fall back to the user's first bank.
+		if !(errors.Is(err, store.ErrNotFound) && hdr == "") {
+			return b, err
+		}
 	}
 	banks, err := s.Svc.Store.ListBanks(ctx)
 	if err != nil {
@@ -244,7 +249,22 @@ func (s *Server) Handler() http.Handler {
 			g.Method(cmd.Method, chiPath(cmd.Path), s.requireRole(cmd, h))
 		}
 	})
-	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"ok": "true"}) })
+	// The API spec and its reference page, generated from the registry.
+	r.Get("/openapi.json", func(w http.ResponseWriter, req *http.Request) {
+		scheme := "https"
+		if req.TLS == nil && (strings.HasPrefix(req.Host, "localhost") || strings.HasPrefix(req.Host, "127.0.0.1")) {
+			scheme = "http"
+		}
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		writeJSON(w, 200, registry.OpenAPI(scheme+"://"+req.Host))
+	})
+	r.Get("/docs/api", func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, apiDocsPage)
+	})
+	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"ok": "true", "demo": s.Svc.DemoRoot != ""})
+	})
 
 	// Front-end: static assets, index.html for every app route.
 	if s.Web != nil {
@@ -332,7 +352,7 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request) {
 			mine = append(mine, map[string]any{"id": x.ID, "legal_name": x.LegalName, "roles": roles, "environment": x.Environment, "setup_status": x.SetupStatus})
 		}
 	}
-	writeJSON(w, 200, map[string]any{"user": a.ID, "roles": a.Roles, "bank": b.ID, "bank_name": b.LegalName, "environment": b.Environment, "setup_status": b.SetupStatus, "transport": b.Config.Transport.Mode, "banks": mine, "dev": s.Auth.Dev})
+	writeJSON(w, 200, map[string]any{"user": a.ID, "roles": a.Roles, "bank": b.ID, "bank_name": b.LegalName, "environment": b.Environment, "setup_status": b.SetupStatus, "transport": b.Config.Transport.Mode, "banks": mine, "dev": s.Auth.Dev, "demo": s.Svc.DemoRoot != ""})
 }
 
 // ---------- drafts ----------
@@ -573,6 +593,15 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	if s.Svc.DemoRoot != "" && res.Filing != nil {
+		// Serverless instances do not share a disk: fetch the simulator's
+		// acknowledgment in the same request that sent the file.
+		if _, err := s.Svc.PollAcks(r.Context(), bankFrom(r).ID); err == nil {
+			if f, err := s.Svc.Store.GetFiling(r.Context(), res.Filing.ID); err == nil {
+				res.Filing = f
+			}
+		}
+	}
 	v, _ := s.view(r.Context(), res.Filing, false)
 	writeJSON(w, 200, map[string]any{"filing": v, "sent": res.Sent, "already": res.Already, "download": res.Download, "approved_by": res.ApprovedBy})
 }
@@ -777,6 +806,13 @@ func (s *Server) testBatch(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	if s.Svc.DemoRoot != "" { // same-instance acknowledgments, as in file
+		if _, err := s.Svc.PollAcks(r.Context(), b.ID); err == nil {
+			if nb, err := s.Svc.Store.GetBank(r.Context(), b.ID); err == nil {
+				b = nb
+			}
+		}
+	}
 	writeJSON(w, 200, b)
 }
 
@@ -816,3 +852,11 @@ func (s *Server) bankConfig(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/yaml")
 	w.Write(y)
 }
+
+// apiDocsPage renders /openapi.json with Scalar, an open-source API reference.
+const apiDocsPage = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAR Filer API</title></head><body>
+<script id="api-reference" data-url="/openapi.json" data-configuration='{"showDeveloperTools":"never","telemetry":false}'></script>
+<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0"></script>
+</body></html>`

@@ -32,13 +32,15 @@ type Service struct {
 	Transport func(cfg model.BankConfig) (transport.Transport, error)
 	// AllowLocalInProduction is set by `sar serve --dev` only.
 	AllowLocalInProduction bool
-	Webhook                func(ctx context.Context, bank *model.Bank, f *model.Filing, event string)
+	// DemoRoot turns on the public demo (see transport.Options.DemoRoot).
+	DemoRoot string
+	Webhook  func(ctx context.Context, bank *model.Bank, f *model.Filing, event string)
 }
 
 func NewService(st *store.Store, sec secrets.Store) *Service {
 	s := &Service{Store: st, Secrets: sec, Now: func() time.Time { return time.Now().UTC() }}
 	s.Transport = func(cfg model.BankConfig) (transport.Transport, error) {
-		return transport.For(cfg, sec, transport.Options{AllowLocalInProduction: s.AllowLocalInProduction})
+		return transport.For(cfg, sec, transport.Options{AllowLocalInProduction: s.AllowLocalInProduction, DemoRoot: s.DemoRoot})
 	}
 	return s
 }

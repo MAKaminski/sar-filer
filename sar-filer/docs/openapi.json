@@ -1,0 +1,2989 @@
+{
+  "components": {
+    "parameters": {
+      "XBank": {
+        "description": "Bank (tenant) ID. Defaults to the session's bank. Ignored for connector tokens, which belong to one bank.",
+        "in": "header",
+        "name": "X-Bank",
+        "required": false,
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        },
+        "description": "Error"
+      }
+    },
+    "schemas": {
+      "AddCases": {
+        "properties": {
+          "cases": {
+            "items": {
+              "properties": {
+                "raw": {
+                  "description": "The original row, kept on the case",
+                  "type": "object"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "values": {
+                  "description": "Intake field → value, e.g. {\"case_id\":\"AL-1\",\"subject_name\":\"Dana Whitfield\",\"amount\":\"38400\",\"scenario\":\"Structuring\"}",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "values"
+              ],
+              "type": "object"
+            },
+            "maxItems": 500,
+            "type": "array"
+          },
+          "dry_run": {
+            "description": "Check every row without saving",
+            "type": "boolean"
+          },
+          "file_name": {
+            "description": "The uploaded file, for the audit trail",
+            "type": "string"
+          },
+          "file_sha256": {
+            "description": "SHA-256 of the whole file",
+            "type": "string"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Column name → intake field (GET /v1/intake lists the fields)",
+            "type": "object"
+          },
+          "save_mapping": {
+            "description": "Remember the mapping for this source",
+            "type": "boolean"
+          },
+          "source": {
+            "description": "Source system, e.g. tm-alerts; manual for one typed case",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "cases"
+        ],
+        "type": "object"
+      },
+      "AddCasesResult": {
+        "properties": {
+          "case_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "created": {
+            "type": "integer"
+          },
+          "dry_run": {
+            "description": "",
+            "type": "boolean"
+          },
+          "skipped": {
+            "description": "Rows not imported",
+            "items": {
+              "$ref": "#/components/schemas/RowIssue"
+            },
+            "type": "array"
+          },
+          "updated": {
+            "type": "integer"
+          },
+          "warnings": {
+            "description": "Rows imported with a cell dropped or guessed",
+            "items": {
+              "$ref": "#/components/schemas/RowIssue"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AuditVerify": {
+        "properties": {
+          "bank_id": {
+            "description": "",
+            "type": "string"
+          },
+          "broke_at": {
+            "type": "integer"
+          },
+          "events": {
+            "type": "integer"
+          },
+          "reason": {
+            "description": "",
+            "type": "string"
+          },
+          "valid": {
+            "description": "The hash chain is intact",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "Case": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "assignee": {
+            "description": "",
+            "type": "string"
+          },
+          "bsa_id": {
+            "description": "FinCEN BSA ID once accepted",
+            "type": "string"
+          },
+          "case_id": {
+            "description": "Your case or alert ID",
+            "type": "string"
+          },
+          "category": {
+            "description": "",
+            "type": "string"
+          },
+          "due_at": {
+            "description": "FinCEN deadline",
+            "type": "string"
+          },
+          "filing_id": {
+            "description": "Latest SAR draft or filing",
+            "type": "string"
+          },
+          "id": {
+            "description": "Internal ID",
+            "type": "string"
+          },
+          "overdue": {
+            "description": "",
+            "type": "boolean"
+          },
+          "priority": {
+            "description": "",
+            "type": "string"
+          },
+          "source": {
+            "description": "",
+            "type": "string"
+          },
+          "stage": {
+            "description": "Derived tracker stage",
+            "enum": [
+              "new",
+              "investigating",
+              "no_sar_review",
+              "closed_no_sar",
+              "drafting",
+              "approval",
+              "filing",
+              "filed",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "description": "",
+            "enum": [
+              "open",
+              "no_sar_review",
+              "no_sar",
+              "sar"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "description": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CaseDetail": {
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/Case"
+          },
+          "events": {
+            "description": "The case's audit events, newest first",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "filings": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "targets": {
+            "description": "Intake fields",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "CaseList": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/Case"
+            },
+            "type": "array"
+          },
+          "overdue": {
+            "type": "integer"
+          },
+          "review_due": {
+            "type": "integer"
+          },
+          "stages": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "group": {
+                  "description": "",
+                  "type": "string"
+                },
+                "key": {
+                  "description": "",
+                  "type": "string"
+                },
+                "label": {
+                  "description": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "description": "What went wrong, in plain words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "RowIssue": {
+        "properties": {
+          "case_id": {
+            "description": "",
+            "type": "string"
+          },
+          "message": {
+            "description": "",
+            "type": "string"
+          },
+          "row": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "description": "A connector token (sarc_..., case add and intake fields only) or the agent token with an X-Agent header.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "cookie": {
+        "description": "Set by POST /v1/session.",
+        "in": "cookie",
+        "name": "sar_session",
+        "type": "apiKey"
+      },
+      "devUser": {
+        "description": "Development and public demo only: act as this user, e.g. a.rivera.",
+        "in": "header",
+        "name": "X-User",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Every operation here is also a CLI command (`sar \u003cnoun\u003e \u003cverb\u003e`), a command-palette entry in the web app and, where marked, an MCP tool. They are generated from one registry, so they always match.\n\nAuthenticate with a session cookie (`POST /v1/session`), a per-bank connector token (`Authorization: Bearer sarc_...`, case import only), or the agent token plus `X-Agent`. In development and on the public demo, `X-User: a.rivera` signs you in as that user.",
+    "license": {
+      "identifier": "Apache-2.0",
+      "name": "Apache-2.0"
+    },
+    "summary": "Load cases, prepare Suspicious Activity Reports and file them with FinCEN.",
+    "title": "SAR Filer API",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/audit": {
+      "get": {
+        "description": "Every event, newest first\n\nCLI: `sar audit list`. Roles: any. Audit event: —.",
+        "operationId": "audit_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          },
+          {
+            "description": "Search actor, action and details",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many events",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Every event, newest first",
+        "tags": [
+          "audit"
+        ],
+        "x-cli": "sar audit list",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/audit/verify": {
+      "get": {
+        "description": "Recompute the hash chain\n\nCLI: `sar audit verify`. Roles: any. Audit event: —.",
+        "operationId": "audit_verify",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditVerify"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Recompute the hash chain",
+        "tags": [
+          "audit"
+        ],
+        "x-cli": "sar audit verify",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/banks": {
+      "get": {
+        "description": "List banks (tenants)\n\nCLI: `sar bank list`. Roles: admin. Audit event: —.",
+        "operationId": "bank_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List banks (tenants)",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank list",
+        "x-roles": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Create a bank (wizard step 1)\n\nCLI: `sar bank add`. Roles: admin. Audit event: bank.created.",
+        "operationId": "bank_add",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "A bank config: the same fields as `sar bank config` exports as YAML.",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a bank (wizard step 1)",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank add",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/banks/{id}": {
+      "get": {
+        "description": "Show a bank and its config\n\nCLI: `sar bank get`. Roles: admin. Audit event: —.",
+        "operationId": "bank_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Show a bank and its config",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank get",
+        "x-roles": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Save a wizard step\n\nCLI: `sar bank update`. Roles: admin. Audit event: bank.updated.",
+        "operationId": "bank_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Fields of the bank config to change.",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Save a wizard step",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank update",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/banks/{id}/config.yaml": {
+      "get": {
+        "description": "Export the bank config as YAML\n\nCLI: `sar bank config`. Roles: admin. Audit event: —.",
+        "operationId": "bank_config",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/yaml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Export the bank config as YAML",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank config",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/banks/{id}/live": {
+      "post": {
+        "description": "Go live: production transmitter code (step 5)\n\nCLI: `sar bank live`. Roles: admin. Audit event: bank.live. Irreversible: the CLI needs `--yes`, the UI asks to confirm.",
+        "operationId": "bank_live",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Go live: production transmitter code (step 5)",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank live",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/banks/{id}/poll-acks": {
+      "post": {
+        "description": "Fetch acknowledgments now (the poller does this every 15 min)\n\nCLI: `sar bank poll`. Roles: admin, officer. Audit event: ack.*.",
+        "operationId": "bank_poll",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Fetch acknowledgments now (the poller does this every 15 min)",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank poll",
+        "x-roles": [
+          "admin",
+          "officer"
+        ]
+      }
+    },
+    "/v1/banks/{id}/test-batch": {
+      "post": {
+        "description": "Send fake reports to FinCEN's test system (step 4)\n\nCLI: `sar bank test`. Roles: admin. Audit event: bank.test_sent · bank.test_passed.",
+        "operationId": "bank_test",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "count": {
+                    "description": "How many test reports to send (default: the rest of the 25)",
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Send fake reports to FinCEN's test system (step 4)",
+        "tags": [
+          "bank"
+        ],
+        "x-cli": "sar bank test",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/cases": {
+      "get": {
+        "description": "The case tracker: backlog, processing, done, attention\n\nCLI: `sar case list`. Roles: analyst, officer, admin. Audit event: case.exported (csv only).",
+        "operationId": "case_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          },
+          {
+            "description": "Tracker group",
+            "in": "query",
+            "name": "group",
+            "schema": {
+              "enum": [
+                "backlog",
+                "processing",
+                "done",
+                "attention",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "One stage: new, investigating, no_sar_review, closed_no_sar, drafting, approval, filing, filed, rejected, overdue, review_due",
+            "in": "query",
+            "name": "stage",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search case ID, subject and assignee",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only cases assigned to me",
+            "in": "query",
+            "name": "mine",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Page size (max 500)",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page offset",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "csv for a CSV export",
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "enum": [
+                "csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseList"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "description": "With format=csv; the export is written to the audit trail.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "The case tracker: backlog, processing, done, attention",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case list",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Load cases: rows of intake fields; upserts open cases by case ID (max 500 per call)\n\nCLI: `sar case add`. Roles: analyst, connector. Audit event: case.created · case.updated · case.import. MCP tool: `sar_case_add`.",
+        "operationId": "case_add",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCases"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddCasesResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Load cases: rows of intake fields; upserts open cases by case ID (max 500 per call)",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case add",
+        "x-roles": [
+          "analyst",
+          "connector"
+        ]
+      }
+    },
+    "/v1/cases/{id}": {
+      "get": {
+        "description": "One case: intake values, source row, filings, timeline\n\nCLI: `sar case get`. Roles: analyst, officer, admin. Audit event: —.",
+        "operationId": "case_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "One case: intake values, source row, filings, timeline",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case get",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Assign, prioritise, or set and confirm the detection date (starts the clock)\n\nCLI: `sar case update`. Roles: analyst, officer. Audit event: case.updated.",
+        "operationId": "case_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "assignee": {
+                    "description": "User who owns the case",
+                    "type": "string"
+                  },
+                  "confirm_detection": {
+                    "description": "Confirm the imported detection date",
+                    "type": "boolean"
+                  },
+                  "detected_at": {
+                    "description": "Date suspicious activity was detected, YYYY-MM-DD; starts the 30-day clock",
+                    "type": "string"
+                  },
+                  "priority": {
+                    "description": "",
+                    "enum": [
+                      "high",
+                      "normal",
+                      "low"
+                    ],
+                    "type": "string"
+                  },
+                  "suspect_known": {
+                    "description": "False allows 30 more days (60 in all) to identify a suspect",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Assign, prioritise, or set and confirm the detection date (starts the clock)",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case update",
+        "x-roles": [
+          "analyst",
+          "officer"
+        ]
+      }
+    },
+    "/v1/cases/{id}/no-sar": {
+      "post": {
+        "description": "Propose closing with no SAR; the reason goes to an officer\n\nCLI: `sar case close`. Roles: analyst. Audit event: case.no_sar_proposed.",
+        "operationId": "case_close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "description": "Why no SAR is needed (at least 10 characters); an officer must approve",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Propose closing with no SAR; the reason goes to an officer",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case close",
+        "x-roles": [
+          "analyst"
+        ]
+      }
+    },
+    "/v1/cases/{id}/no-sar/decision": {
+      "post": {
+        "description": "Officer sign-off on a no-SAR decision: approve closes, reject reopens\n\nCLI: `sar case decide`. Roles: officer. Audit event: case.closed_no_sar · case.no_sar_rejected. Irreversible: the CLI needs `--yes`, the UI asks to confirm.",
+        "operationId": "case_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "approve": {
+                    "description": "true closes the case with no SAR, false sends it back",
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "description": "Officer's note",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approve"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Officer sign-off on a no-SAR decision: approve closes, reject reopens",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case decide",
+        "x-roles": [
+          "officer"
+        ]
+      }
+    },
+    "/v1/cases/{id}/reopen": {
+      "post": {
+        "description": "Reopen a case closed with no SAR (new activity)\n\nCLI: `sar case reopen`. Roles: analyst, officer. Audit event: case.reopened.",
+        "operationId": "case_reopen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "reason": {
+                    "description": "What changed",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Reopen a case closed with no SAR (new activity)",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case reopen",
+        "x-roles": [
+          "analyst",
+          "officer"
+        ]
+      }
+    },
+    "/v1/cases/{id}/sar": {
+      "post": {
+        "description": "Start a SAR from the case, prefilled from its intake (unconfirmed)\n\nCLI: `sar case start`. Roles: analyst. Audit event: case.sar_started · draft.created.",
+        "operationId": "case_start",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "type": {
+                    "description": "Report type; continuing and correct take the prior BSA ID from the case's last accepted SAR",
+                    "enum": [
+                      "initial",
+                      "continuing",
+                      "correct"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Start a SAR from the case, prefilled from its intake (unconfirmed)",
+        "tags": [
+          "case"
+        ],
+        "x-cli": "sar case start",
+        "x-roles": [
+          "analyst"
+        ]
+      }
+    },
+    "/v1/commands": {
+      "get": {
+        "description": "This registry (feeds the ⌘K palette)\n\nCLI: `sar commands list`. Roles: any. Audit event: —.",
+        "operationId": "commands_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "This registry (feeds the ⌘K palette)",
+        "tags": [
+          "commands"
+        ],
+        "x-cli": "sar commands list",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/connectors": {
+      "get": {
+        "description": "Systems allowed to push cases into this bank\n\nCLI: `sar connector list`. Roles: admin. Audit event: —.",
+        "operationId": "connector_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Systems allowed to push cases into this bank",
+        "tags": [
+          "connector"
+        ],
+        "x-cli": "sar connector list",
+        "x-roles": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Issue a token for a system to push cases (shown once)\n\nCLI: `sar connector add`. Roles: admin. Audit event: connector.created.",
+        "operationId": "connector_add",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "The system that will push cases, e.g. tm-alerts. The token is returned once.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Issue a token for a system to push cases (shown once)",
+        "tags": [
+          "connector"
+        ],
+        "x-cli": "sar connector add",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/connectors/{id}": {
+      "delete": {
+        "description": "Revoke a connector token now\n\nCLI: `sar connector revoke`. Roles: admin. Audit event: connector.revoked. Irreversible: the CLI needs `--yes`, the UI asks to confirm.",
+        "operationId": "connector_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Revoke a connector token now",
+        "tags": [
+          "connector"
+        ],
+        "x-cli": "sar connector revoke",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/drafts": {
+      "get": {
+        "description": "List drafts and filings\n\nCLI: `sar draft list`. Roles: analyst, officer, admin. Audit event: —.",
+        "operationId": "draft_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          },
+          {
+            "description": "Filter by status, e.g. draft, approval, transmitted, accepted, rejected",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List drafts and filings",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft list",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Create a draft from a case\n\nCLI: `sar draft create`. Roles: analyst, agent. Audit event: draft.created.",
+        "operationId": "draft_create",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "case_id": {
+                    "description": "Your case or alert ID",
+                    "type": "string"
+                  },
+                  "detected_at": {
+                    "description": "YYYY-MM-DD",
+                    "type": "string"
+                  },
+                  "prior_bsa_id": {
+                    "description": "BSA ID of the earlier report (continuing or correct)",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "",
+                    "enum": [
+                      "initial",
+                      "continuing",
+                      "correct"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "case_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Create a draft from a case",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft create",
+        "x-roles": [
+          "analyst",
+          "agent"
+        ]
+      }
+    },
+    "/v1/drafts/{id}": {
+      "get": {
+        "description": "Show a draft with readiness\n\nCLI: `sar draft get`. Roles: analyst, officer, admin. Audit event: —.",
+        "operationId": "draft_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Show a draft with readiness",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft get",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "admin"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/fields": {
+      "patch": {
+        "description": "Set or confirm fields with evidence\n\nCLI: `sar draft fill`. Roles: analyst, agent. Audit event: field.set · field.confirmed. MCP tool: `sar_draft_fill`.",
+        "operationId": "draft_fill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "fields": {
+                    "items": {
+                      "properties": {
+                        "confirm": {
+                          "description": "Confirm the field as checked by a person (users only, not agents)",
+                          "type": "boolean"
+                        },
+                        "evidence": {
+                          "description": "Where the value came from",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "path": {
+                          "description": "Field path, e.g. subject.last_name; GET /v1/fields lists them",
+                          "type": "string"
+                        },
+                        "value": {
+                          "description": "New value (string, number or boolean)"
+                        }
+                      },
+                      "required": [
+                        "path"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "fields"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Set or confirm fields with evidence",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft fill",
+        "x-roles": [
+          "analyst",
+          "agent"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/file": {
+      "post": {
+        "description": "Approve and send to FinCEN; idempotent; approver ≠ preparer\n\nCLI: `sar draft file`. Roles: officer. Audit event: filing.approved · file.transmitted. Irreversible: the CLI needs `--yes`, the UI asks to confirm.",
+        "operationId": "draft_file",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          },
+          {
+            "description": "Any unique string; a retry with the same key never files twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "idempotency_key": {
+                    "description": "Same as the Idempotency-Key header",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Approve and send to FinCEN; idempotent; approver ≠ preparer",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft file",
+        "x-roles": [
+          "officer"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/loads": {
+      "post": {
+        "description": "Attach a CSV or JSON as evidence\n\nCLI: `sar draft load`. Roles: analyst, agent. Audit event: load.added.",
+        "operationId": "draft_load",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "A case file: KYC CSV, transactions JSON, or the bank's case export",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Attach a CSV or JSON as evidence",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft load",
+        "x-roles": [
+          "analyst",
+          "agent"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/readiness": {
+      "get": {
+        "description": "Run the readiness rules (exit 1 if not ready)\n\nCLI: `sar draft check`. Roles: analyst, officer, agent. Audit event: —.",
+        "operationId": "draft_check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Run the readiness rules (exit 1 if not ready)",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft check",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "agent"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/return": {
+      "post": {
+        "description": "Return a ready draft to the analyst with a note\n\nCLI: `sar draft return`. Roles: officer. Audit event: draft.returned.",
+        "operationId": "draft_return",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "note": {
+                    "description": "What the analyst should fix",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Return a ready draft to the analyst with a note",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft return",
+        "x-roles": [
+          "officer"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/submit": {
+      "post": {
+        "description": "Rules, build XML, FinCEN schema check, freeze with hash\n\nCLI: `sar draft submit`. Roles: analyst. Audit event: draft.ready.",
+        "operationId": "draft_submit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Rules, build XML, FinCEN schema check, freeze with hash",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft submit",
+        "x-roles": [
+          "analyst"
+        ]
+      }
+    },
+    "/v1/drafts/{id}/xml": {
+      "get": {
+        "description": "The exact file that was or will be sent\n\nCLI: `sar draft xml`. Roles: analyst, officer, admin. Audit event: —.",
+        "operationId": "draft_xml",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "description": "The exact FinCEN SAR XML batch file.",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "The exact file that was or will be sent",
+        "tags": [
+          "draft"
+        ],
+        "x-cli": "sar draft xml",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "admin"
+        ]
+      }
+    },
+    "/v1/fields": {
+      "get": {
+        "description": "The field schema and category codes\n\nCLI: `sar fields list`. Roles: any. Audit event: —.",
+        "operationId": "fields_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "The field schema and category codes",
+        "tags": [
+          "fields"
+        ],
+        "x-cli": "sar fields list",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/filings": {
+      "get": {
+        "description": "List sent filings\n\nCLI: `sar filing list`. Roles: any. Audit event: —.",
+        "operationId": "filing_list",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          },
+          {
+            "description": "Filter by status",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "List sent filings",
+        "tags": [
+          "filing"
+        ],
+        "x-cli": "sar filing list",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/filings/{id}": {
+      "get": {
+        "description": "Receipt: status, BSA ID, timeline\n\nCLI: `sar filing get`. Roles: any. Audit event: —.",
+        "operationId": "filing_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Receipt: status, BSA ID, timeline",
+        "tags": [
+          "filing"
+        ],
+        "x-cli": "sar filing get",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/filings/{id}/ack": {
+      "post": {
+        "description": "Record an acknowledgment file FinCEN returned (manual upload mode)\n\nCLI: `sar filing ack`. Roles: officer, admin. Audit event: ack.received · ack.rejected.",
+        "operationId": "filing_ack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "A FinCEN acknowledgment XML downloaded by hand",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Record an acknowledgment file FinCEN returned (manual upload mode)",
+        "tags": [
+          "filing"
+        ],
+        "x-cli": "sar filing ack",
+        "x-roles": [
+          "officer",
+          "admin"
+        ]
+      }
+    },
+    "/v1/filings/{id}/audit": {
+      "get": {
+        "description": "Audit pack: file, hash, acknowledgment, every event\n\nCLI: `sar filing audit`. Roles: any. Audit event: —.",
+        "operationId": "filing_audit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Audit pack: file, hash, acknowledgment, every event",
+        "tags": [
+          "filing"
+        ],
+        "x-cli": "sar filing audit",
+        "x-roles": [
+          "any"
+        ]
+      }
+    },
+    "/v1/intake": {
+      "get": {
+        "description": "Fields a case file can map to, saved mappings, and suggestions for given headers\n\nCLI: `sar intake fields`. Roles: analyst, officer, admin, connector. Audit event: —.",
+        "operationId": "intake_fields",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          },
+          {
+            "description": "Source system whose saved mapping to return",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated column headers to get mapping suggestions for",
+            "in": "query",
+            "name": "headers",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Fields a case file can map to, saved mappings, and suggestions for given headers",
+        "tags": [
+          "intake"
+        ],
+        "x-cli": "sar intake fields",
+        "x-roles": [
+          "analyst",
+          "officer",
+          "admin",
+          "connector"
+        ]
+      }
+    },
+    "/v1/session": {
+      "delete": {
+        "description": "Sign out\n\nCLI: `sar session logout`. Roles: any. Audit event: —.",
+        "operationId": "session_logout",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Sign out",
+        "tags": [
+          "session"
+        ],
+        "x-cli": "sar session logout",
+        "x-roles": [
+          "any"
+        ]
+      },
+      "get": {
+        "description": "Who am I and what can I do\n\nCLI: `sar session whoami`. Roles: any. Audit event: —.",
+        "operationId": "session_whoami",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Who am I and what can I do",
+        "tags": [
+          "session"
+        ],
+        "x-cli": "sar session whoami",
+        "x-roles": [
+          "any"
+        ]
+      },
+      "post": {
+        "description": "Sign in (dev: by work email; prod: SSO)\n\nCLI: `sar session login`. Roles: any. Audit event: —.",
+        "operationId": "session_login",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XBank"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "bank_id": {
+                    "description": "Switch to this bank",
+                    "type": "string"
+                  },
+                  "email": {
+                    "description": "Work email. Development and demo: a.rivera@examplecb.com, m.chen@examplecb.com, j.ortiz@examplecb.com",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Sign in (dev: by work email; prod: SSO)",
+        "tags": [
+          "session"
+        ],
+        "x-cli": "sar session login",
+        "x-roles": [
+          "any"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "cookie": []
+    },
+    {
+      "bearer": []
+    },
+    {
+      "devUser": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://sar-filer-demo.vercel.app"
+    }
+  ],
+  "tags": [
+    {
+      "description": "The append-only, hash-chained audit trail.",
+      "name": "audit"
+    },
+    {
+      "description": "Connecting a bank to FinCEN (admin).",
+      "name": "bank"
+    },
+    {
+      "description": "The case tracker: load cases, assign, decide SAR or no SAR.",
+      "name": "case"
+    },
+    {
+      "description": "This registry, as JSON.",
+      "name": "commands"
+    },
+    {
+      "description": "Tokens that let another system push cases into one bank.",
+      "name": "connector"
+    },
+    {
+      "description": "SAR drafts: fill, confirm, submit, approve and file.",
+      "name": "draft"
+    },
+    {
+      "description": "The SAR fields and FinCEN activity categories.",
+      "name": "fields"
+    },
+    {
+      "description": "Filed reports, FinCEN acknowledgments and audit packs.",
+      "name": "filing"
+    },
+    {
+      "description": "Fields cases can map to, and column-matching suggestions.",
+      "name": "intake"
+    },
+    {
+      "description": "Sign in and out.",
+      "name": "session"
+    }
+  ]
+}

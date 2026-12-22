@@ -103,6 +103,30 @@ internal/secrets   secret:// references → env or files
 fixtures/          invented case data for `sar draft load`
 ```
 
+## Host it on Vercel
+
+The public demo runs this way: the same binary as a Vercel Go function, Postgres on Neon.
+`SAR_DEMO=1` is the demo profile: reports only reach the built-in FinCEN simulator (kept in the
+function's temp folder and acknowledged in the same request), outbound webhooks are off, the demo
+users sign in with one click, and a daily cron wipes and reseeds the database.
+
+1. Create a Postgres database (for example on [Neon](https://neon.tech)) and copy its direct
+   connection string.
+2. Import this repository in Vercel and set **Root Directory** to `sar-filer`. `vercel.json` sets the
+   Go build and the 08:00 UTC reset cron.
+3. Add environment variables: `DATABASE_URL`, `SAR_DEMO=1`, `SAR_SESSION_KEY` (any random 32+
+   characters) and `CRON_SECRET` (random; Vercel sends it to the reset cron).
+4. Deploy. The first request migrates the database and loads the example banks.
+
+Only run `SAR_DEMO=1` with invented data. A bank's own deployment leaves it unset and adds SSO,
+its secret store and FinCEN credentials (see Status in the top-level README).
+
+## API
+
+Everything the web app does is in the API: [`docs/API.md`](docs/API.md) is the guide,
+[`docs/openapi.json`](docs/openapi.json) the OpenAPI 3.1 spec (also served at `/openapi.json`, with an
+interactive reference at `/docs/api`). `sar docs openapi` regenerates it from the command registry.
+
 ## Tests
 
 ```bash
@@ -122,5 +146,8 @@ The API tests drop and recreate the public schema of `TEST_DATABASE_URL`.
 | `SAR_AGENT_TOKEN` | bearer token for agents and the MCP server |
 | `SAR_SECRET_<BANK>_<NAME>` or `SAR_SECRETS_DIR` | where `secret://bank/name` references resolve (SSH keys, webhook secrets) |
 | `SAR_EVIDENCE_DIR` | where uploaded case files are kept |
+| `SAR_DEMO=1` | public demo profile: simulator only, no webhooks, one-click demo sign-in, daily reset (needs `SAR_SESSION_KEY`) |
+| `CRON_SECRET` | demo only: authorizes `GET /api/cron/reset` |
+| `PORT` | listen port when set (Vercel) |
 
 Never commit `.env`, key material or real SAR data.

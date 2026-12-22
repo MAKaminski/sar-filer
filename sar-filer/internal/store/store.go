@@ -359,3 +359,6 @@ func (s *Store) Actors(ctx context.Context, filingID string) (map[string]string,
 	}
 	return out, rows.Err()
 }
+
+// Pool exposes the connection pool for ops tasks (the public demo's reset).
+func (s *Store) Pool() *pgxpool.Pool { return s.pool }
