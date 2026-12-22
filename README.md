@@ -25,7 +25,7 @@ local FinCEN simulator.
 ## Try it
 
 ```bash
-git clone <this repo> && cd <repo>/sar-filer
+git clone https://github.com/MAKaminski/sar-filer && cd sar-filer/sar-filer
 docker compose up --build
 ```
 
