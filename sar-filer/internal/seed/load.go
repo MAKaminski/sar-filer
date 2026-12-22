@@ -121,6 +121,21 @@ func Load(ctx context.Context, svc *api.Service, localDir string) (map[string]st
 		return nil, err
 	}
 
+	// Three open cases, so an analyst's first screen (the backlog) has work in
+	// it. Dates count back from today: the deadlines stay ahead on every reset.
+	day := func(ago int) string { return svc.Now().AddDate(0, 0, -ago).Format("2006-01-02") }
+	open, err := svc.AddCases(ctx, ecb, analyst, api.AddCasesIn{Source: "tm-alerts", FileName: "tm-alerts.csv", Cases: []api.CaseIn{
+		{Values: map[string]any{"case_id": "C-1051", "subject_name": "Avery Stone", "amount": 27450.0, "scenario": "Structuring - cash below CTR", "alert_date": day(21), "date_from": day(40), "date_to": day(22), "txn_count": 8.0, "branch": "Midtown", "priority": "high"}},
+		{Values: map[string]any{"case_id": "C-1056", "subject_name": "Morgan Vale", "amount": 18200.0, "scenario": "Check fraud", "alert_date": day(9), "date_from": day(16), "date_to": day(10), "txn_count": 3.0, "branch": "Decatur", "assignee": "a.rivera"}},
+		{Values: map[string]any{"case_id": "C-1060", "subject_name": "Riley Marsh", "amount": 9600.0, "scenario": "Structuring - cash below CTR", "alert_date": day(2), "date_from": day(12), "date_to": day(3), "txn_count": 3.0, "branch": "Midtown"}},
+	}})
+	if err != nil {
+		return nil, fmt.Errorf("backlog cases: %w", err)
+	}
+	if open.Created != 3 {
+		return nil, fmt.Errorf("backlog cases: created %d of 3: %v", open.Created, open.Skipped)
+	}
+
 	// Peachtree Savings: mid-wizard, 18 of 25 test reports accepted.
 	pt := sample.PeachtreeSavings(localDir + "/peachtree")
 	cfg := pt.Config

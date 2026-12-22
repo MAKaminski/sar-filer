@@ -195,11 +195,19 @@ const VIEWS = {
   // ---------- Cases: the tracker (backlog → processing → done) ----------
   async cases() {
     const q = S.q;
-    const group = q.stage ? '' : (q.group || (has('officer') && !has('analyst') ? 'processing' : has('analyst') ? 'backlog' : 'all'));
+    let group = q.stage ? '' : (q.group || (has('officer') && !has('analyst') ? 'processing' : has('analyst') ? 'backlog' : 'all'));
     const params = new URLSearchParams({limit: '100'}); if (q.stage) params.set('stage', q.stage); else params.set('group', group);
     if (q.q) params.set('q', q.q); if (q.mine === 'true') params.set('mine', 'true'); if (q.offset) params.set('offset', q.offset);
     loadingCases();
-    let d; try { d = await api('GET', '/v1/cases?' + params); } catch (e) { return screen(`<span class="h1">Cases</span>${errorPanel(e, true)}`); }
+    let d;
+    try {
+      d = await api('GET', '/v1/cases?' + params);
+      // Nobody picked this view and it is empty: show every case instead.
+      if (!q.stage && !q.group && !q.q && q.mine !== 'true' && group !== 'all' && !d.total && d.stages.some(s => s.count)) {
+        group = q.group = 'all'; params.set('group', group); history.replaceState(null, '', '/cases?group=all');
+        d = await api('GET', '/v1/cases?' + params);
+      }
+    } catch (e) { return screen(`<span class="h1">Cases</span>${errorPanel(e, true)}`); }
     const cnt = Object.fromEntries(d.stages.map(s => [s.key, s.count]));
     const gsum = g => d.stages.filter(s => s.group === g).reduce((a, s) => a + s.count, 0);
     const link = (o) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({...o, q: q.q, mine: q.mine})) if (v) p.set(k, v); return '/cases' + (p.toString() ? '?' + p : ''); };
