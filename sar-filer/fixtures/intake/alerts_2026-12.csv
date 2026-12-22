@@ -1,0 +1,13 @@
+Alert ID,Customer Name,Customer Type,SSN/EIN,Date of Birth,Address,City,State,ZIP,Alert Date,Activity Start,Activity End,Total Amount,Txn Count,Scenario,Branch,Priority,Analyst Notes
+AL-20461,Dana Whitfield,Individual,000-00-1187,1979-03-14,12 Example Ave,Atlanta,GA,30303,2026-12-02,2026-11-04,2026-11-29,38400,11,Structuring - cash below CTR,Midtown,High,"Repeated $3,400-$3,600 cash deposits across two branches"
+AL-20467,Harbor Lane Imports LLC,Business,00-0001234,,400 Test Pkwy,Savannah,GA,31401,2026-12-03,2026-10-01,2026-11-30,214500,26,Wire activity inconsistent with business,Harbor,High,Inbound wires from 9 unrelated originators
+AL-20472,Marcus Oyelaran,Individual,000-00-5520,1991-08-22,88 Sample St,Decatur,GA,30030,2026-12-04,2026-11-15,2026-11-28,9800,7,Rapid movement of funds,Decatur,Normal,P2P inflows withdrawn same day at ATM
+AL-20475,Priya Raman,Individual,000-00-6631,1986-12-01,7 Demo Ct,Marietta,GA,30060,2026-12-05,2026-11-20,2026-11-20,12500,1,Check fraud - counterfeit,Marietta,Normal,Returned counterfeit cashier's check
+AL-20480,Unknown,Individual,,,,,,,2026-12-06,2026-11-25,2026-12-01,6200,4,Elder financial exploitation,Midtown,High,Teller escalation: new joint holder draining elderly customer's savings
+AL-20483,Glenwood Auto Sales Inc,Business,00-0004567,,1550 Fake Blvd,Atlanta,GA,30318,2026-12-08,2026-09-01,2026-11-30,92750,31,Structuring - cash below CTR,West End,Normal,Cash deposits of $9000-$9900 several times a week
+AL-20488,Terrence Boyd,Individual,000-00-7742,1968-05-30,301 Placeholder Rd,Smyrna,GA,30080,2026-12-09,2026-12-01,2026-12-05,4800,3,Identity theft,Smyrna,Low,Account opened with mismatched ID; card disputes
+AL-20490,Elena Vasquez,Individual,000-00-8853,1995-02-17,64 Mock Ln,Atlanta,GA,30309,2026-12-10,2026-11-10,2026-12-08,27300,15,Funnel account,Midtown,Normal,Out-of-state cash deposits withdrawn locally
+AL-20494,Northside Charity Fund,Business,00-0007890,,9 Testing Way,Roswell,GA,30075,2026-12-11,2026-10-15,2026-12-10,61000,8,Wire activity inconsistent with business,Roswell,Normal,Outbound wires to high-risk jurisdiction
+AL-20497,Kevin Liu,Individual,000-00-9964,1988-10-09,215 Sample Ave,Alpharetta,GA,30009,2026-12-12,2026-12-01,2026-12-11,15600,6,Rapid movement of funds,Alpharetta,Low,Crypto exchange in-and-out pattern
+AL-20501,Rosa Delgado,Individual,000-00-2075,1972-07-25,18 Example Ave,Atlanta,GA,30303,2026-12-14,2026-11-30,2026-12-12,9900,9,Structuring - cash below CTR,Midtown,Normal,Linked to AL-20461 by shared address
+AL-20503,Brightline Payments Co,Business,00-0002468,,77 Demo Plaza,Atlanta,GA,30308,2026-12-15,2026-11-01,2026-12-14,348200,44,Money services business unregistered,Downtown,High,Appears to transmit funds for third parties without MSB registration

@@ -10,6 +10,9 @@ chance for a typo, a missed deadline or a gap in the audit trail.
 
 SAR Filer replaces that last mile:
 
+0. **Load and track.** Import your alert or case export (CSV or JSON) or connect your monitoring
+   system. Every case sits on a tracker: **Backlog** (new, investigating), **Processing** (drafting,
+   no-SAR review, approval, filing) and **Done** (filed, closed with no SAR), with due dates and overdue flags.
 1. **Draft.** Case files and the bank's own discovery agents fill a draft laid out like FinCEN's form.
 2. **Confirm.** An analyst confirms every field. Fixed rules, not an AI model, decide when it is complete.
 3. **File.** A BSA officer, never the preparer, reviews the exact FinCEN XML and files it with one click.
@@ -59,12 +62,34 @@ The design, data model, diagrams and performance budgets are in
   [moov-io/fincen](https://github.com/moov-io/fincen); transport by SFTP to FinCEN's SDTM, or manual upload.
 - **Append-only audit.** Events are SHA-256 hash-chained and the database role cannot update or delete them.
 
+## Getting your cases in
+
+| Way in | Who | How |
+|---|---|---|
+| File import | Analyst | `/cases/import`: drop a CSV or JSON export. Columns are matched to SAR fields automatically, you check the match, a dry run reports every row, then import. The mapping is remembered per source system. |
+| Connected system | Admin, once | Issue a connector token on the same screen. Your monitoring or case system posts to `POST /v1/cases`. The token works for one bank and can only add cases. |
+| Script | Engineer | `sar case add alerts.csv --source tm-alerts --save-mapping` |
+| Agent | Your agents | MCP tool `sar_case_add` |
+
+Re-sending a case updates it while it is still open; once a SAR is started or the case is closed,
+later pushes leave it alone and say so. Starting a SAR prefills the draft from the case, with every
+value marked unconfirmed until an analyst confirms it. Closing without a SAR needs a written reason
+and an officer's approval.
+
 ## Status
 
-This is an early release. The end-to-end flow is tested against a local FinCEN simulator.
-The SFTP transport is implemented but has **not yet been exercised against FinCEN's live SDTM
-sandbox**, which requires a bank's BSA E-Filing enrollment. Use it to evaluate and build on, and
-talk to your compliance team before filing real reports.
+This is an early release. **It is not yet production-ready for a bank.** What is missing:
+
+- Real single sign-on (OIDC or SAML). Today there is a development sign-in only.
+- A run against FinCEN's live SDTM test system (needs a bank's BSA E-Filing enrollment).
+- More than one subject per SAR, and joint filings.
+- What a bank's vendor review will ask for: encryption at rest, backups, five-year retention
+  controls, a penetration test, and a hosted deployment guide.
+
+What works today: case import and tracking, drafting, four-eyes approval and filing, tested end
+to end against a local FinCEN simulator. The SFTP transport is implemented but not yet exercised
+against FinCEN. Use it to evaluate and build on, and talk to your compliance team before filing
+real reports.
 
 SAR Filer is not affiliated with or endorsed by FinCEN. It is not legal advice.
 

@@ -8,14 +8,18 @@ All bank, case, person and amount data in this repository is invented.
 
 ## 1. Back-end ERD
 
-Three tables, exactly as the blueprint's Audit trail tab lists them
-(`internal/db/migrations/0001_init.sql`).
+Six tables and one view. `0001_init.sql` is the blueprint's three; `0002_case.sql`
+(2026-12-21) adds the backlog: cases, how they get in, and the tracker view.
 
 ```mermaid
 erDiagram
     bank ||--o{ filing : "bank_id"
     bank ||--o{ filing_event : "bank_id"
     filing ||--o{ filing_event : "filing_id (null for bank setup events)"
+    bank ||--o{ sar_case : "bank_id"
+    sar_case ||--o{ filing : "case_ref (initial, continuing, correction)"
+    bank ||--o{ intake_mapping : "bank_id"
+    bank ||--o{ connector : "bank_id"
 
     bank {
         uuid id PK
@@ -41,7 +45,45 @@ erDiagram
         text file_name "SARXST.<ts>.<user>.xml"
         char14 bsa_id
         timestamptz due_at
+        uuid case_ref FK
         timestamptz created_at
+    }
+    sar_case {
+        uuid id PK
+        uuid bank_id FK
+        text case_id "unique per bank"
+        text source "manual | import:x | connector:x"
+        text status "open | no_sar_review | no_sar | sar"
+        text assignee
+        text priority "high | normal | low"
+        date alert_at
+        date detected_at "starts the clock"
+        bool detection_confirmed
+        bool suspect_known "30 or 60 days"
+        timestamptz due_at
+        timestamptz review_due_at "accepted + 90 days"
+        text subject
+        numeric amount
+        text category
+        jsonb data "values, raw row, file, row"
+        text decision_reason "required for no-SAR"
+        text proposed_by
+        text decided_by
+    }
+    intake_mapping {
+        uuid bank_id PK
+        text source PK
+        jsonb mapping "column -> intake field"
+        text updated_by
+    }
+    connector {
+        uuid id PK
+        uuid bank_id FK
+        text name
+        char64 token_sha256 "token shown once"
+        text token_hint
+        timestamptz last_used_at
+        timestamptz revoked_at
     }
     filing_event {
         bigserial id PK
@@ -65,6 +107,14 @@ Rules the schema enforces:
   recomputes it.
 - `filing_file_name_uidx` keeps `(bank_id, file_name)` unique, so two drafts
   frozen in the same second never share a FinCEN file name.
+- `case_tracker` (view) derives each case's **stage** in one `CASE`: new,
+  investigating, no_sar_review, closed_no_sar (from `sar_case.status`), then
+  drafting, approval, filing, filed, rejected (from the newest filing). Counts,
+  filters and paging all run on it in SQL. `overdue` and `review_due` are
+  columns of the view.
+- `sar_case_no_sar_reason` refuses a no-SAR status without a reason of 10+
+  characters. Case events go in `filing_event` with `detail.case_ref`, so the
+  same hash chain covers them.
 - Retention: nothing is deleted by the app. Five years is a policy on the
   database, not a feature of the code.
 
@@ -83,23 +133,27 @@ flowchart LR
         TR["transport: sftp | manual_upload | sandbox_local"]
         POLL["ack poller · every 15 min"]
         REG["registry: one list → routes, CLI, ⌘K, MCP, docs"]
+        INTAKE["intake: column synonyms + scenario → FinCEN type (Tier 0)"]
     end
     subgraph AI["Middleware · AI (outside this repo)"]
         AG["Discovery agents · bank's own · call sar_draft_fill"]
-        MCP["sar mcp · stdio server · sar_draft_fill, sar_draft_check"]
+        MCP["sar mcp · stdio server · sar_draft_fill, sar_draft_check, sar_case_add"]
     end
     subgraph BE["Back-end"]
-        PG[("Postgres 18 [1 vCPU / 512Mi]<br/>bank · filing · filing_event")]
+        PG[("Postgres 18 [1 vCPU / 512Mi]<br/>bank · sar_case · filing · filing_event<br/>intake_mapping · connector · case_tracker view")]
     end
     subgraph INFRA["Infrastructure"]
         SEC["Secret store · SAR_SECRET_* env or SAR_SECRETS_DIR"]
         SDTM["FinCEN SDTM · SFTP :10122"]
         LOCAL["Local FinCEN simulator · ./local-fincen"]
         HOOK["Bank case system · status webhook"]
+        TM["Bank monitoring / case system · pushes cases with a connector token"]
     end
     UI -->|"fetch /v1"| API
     CLI -->|"HTTP /v1"| API
     AG -->|"MCP tool call"| MCP -->|"PATCH /v1/drafts/:id/fields"| API
+    TM -->|"POST /v1/cases · Bearer sarc_…"| API
+    API --> INTAKE
     API --> RULES --> XML
     API --> REG
     API -->|"pgx pool"| PG
@@ -116,6 +170,9 @@ Products and features, with what each uses:
 
 | Feature | Front-end | Middleware | Tables owned | Models / agents called |
 |---|---|---|---|---|
+| Case tracker | `/cases` | `case list` (SQL view `case_tracker`) | `sar_case` (read) | None |
+| Case intake | `/cases/import` | `case add`, `intake fields`, `connector add/list/revoke`, `intake` synonyms | `sar_case`, `intake_mapping`, `connector` | None: header matching and scenario mapping are lookup tables (Tier 0) |
+| Case decisions | `/cases/:id` | `case get/update/start/close/decide/reopen` | `sar_case`, `filing` (creates the draft) | None |
 | Staging review (draft) | `/drafts/:id` | `draft get/fill/load/check/submit`, `rules`, `sarxml` | `filing` (status draft→ready), `filing_event` | None in the filing path. Agents write *into* the draft via `sar_draft_fill`; the app never calls a model. |
 | Approve and file | `/drafts/:id/approve` | `draft file/return`, `transport` | `filing` (ready→approved→transmitted) | None |
 | Receipt | `/filings/:id` | `filing get/audit/ack`, `ack` poller | `filing` (transmitted→accepted/rejected) | None |
@@ -130,7 +187,9 @@ Pattern table (minimal and repetitive):
 | Registry entry → route + CLI + palette + MCP + docs row | every action | Add one entry to `internal/registry/registry.go`; `Handler()` panics on an entry without a handler. |
 | Append event inside the same transaction as the row change | every write | `store.AppendEvent` locks the bank row, reads the last hash, inserts the next. |
 | `UserError{Code}` → HTTP 400/403/409/422 and CLI exit 1 | every rule | One error type; no per-feature error families. |
-| View = Filing + readiness + actors (+ events) | queue, draft, approve, receipt | `draftView` is the only filing JSON shape. |
+| View = Filing + readiness + actors (+ events) | queue, draft, approve, receipt, case | `draftView` is the only filing JSON shape. |
+| Stage is derived, never stored | tracker, case screen, CLI | One SQL `CASE` in `case_tracker`; nothing writes a stage. |
+| Imported values land unconfirmed with evidence | case → draft | Same rule as agent writes: source `import:<system>`, evidence `case:<id>#<source> row n`, amber until a person confirms. |
 | Transport interface `Send`, `ListAcks` | sftp, manual_upload, sandbox_local | New channel = one more implementation, no change elsewhere. |
 
 ## 3. Sequence diagrams
@@ -165,6 +224,41 @@ sequenceDiagram
         API->>FinCEN: list + get ack files
         API->>PG: status=accepted · bsa_id · event ack.received (or ack.rejected)
         API-->>Analyst: webhook {filing_id, status, bsa_id} (HMAC, 10 s, 3 retries)
+    end
+```
+
+Case intake and the tracker (2026-12-21):
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Analyst
+    actor Officer
+    participant TM as Bank monitoring system
+    participant UI as Web UI /cases/import
+    participant API as sar API (intake = Tier 0)
+    participant PG as Postgres (sar_case, case_tracker)
+
+    Analyst->>UI: drop alerts.csv (parsed in the browser)
+    UI->>API: GET /v1/intake?source&headers (p95 50 ms)
+    API-->>UI: suggested mapping (saved mapping, then synonyms)
+    UI->>API: POST /v1/cases dry_run, ≤ 500 rows per call (p95 300 ms)
+    API-->>UI: created / updated / skipped / warnings per row
+    UI->>API: POST /v1/cases, ≤ 500 rows per call (p95 800 ms)
+    API->>PG: upsert open cases · events case.created / case.updated / case.import
+    TM->>API: POST /v1/cases Bearer sarc_… (bank from the token) (p95 800 ms)
+    API->>PG: same upsert, assignee ignored
+    Analyst->>API: GET /v1/cases?group=backlog (p95 300 ms)
+    API->>PG: case_tracker: page + stage counts
+    Analyst->>API: PATCH /v1/cases/{id} assign, confirm detection date
+    alt reportable
+        Analyst->>API: POST /v1/cases/{id}/sar (p95 300 ms)
+        API->>PG: draft prefilled from the case, every value unconfirmed
+        Note over API,PG: continues as the main flow above
+    else not reportable
+        Analyst->>API: POST /v1/cases/{id}/no-sar {reason}
+        Officer->>API: POST /v1/cases/{id}/no-sar/decision {approve} (four-eyes)
+        API->>PG: status=no_sar · event case.closed_no_sar
     end
 ```
 
@@ -219,6 +313,11 @@ with `curl` (5 runs, worst shown) and `ps`.
 | 18 | Infrastructure | image | size | ≤ 60 MB | 35 MB | 41.7 MB (static binary, stripped, on alpine 3.21) | ok | `docker images` |
 | 19 | Infrastructure | region | data residency | US; the bank's own Postgres | — | by design | ok | compose |
 | 20 | Infrastructure | availability | monthly | 99.5 % | — | TBD | — | uptime probe on `/healthz` |
+| 21 | Back-end | `case_tracker` at 10,000 cases | page of 100 / count / stage counts | ≤ 50 ms each | 20 ms | 17.7 / 9.7 / 10.3 ms (2026-12-21) | ok | `EXPLAIN ANALYZE`, synthetic rows |
+| 22 | Middleware | `GET /v1/cases?group=backlog` | p95 read | ≤ 300 ms | 30 ms | 7.5 ms worst of 5, ~520 cases (2026-12-21) | ok | curl |
+| 23 | Middleware | `POST /v1/cases` 500 new rows | p95 write | ≤ 800 ms | 400 ms | 301 ms (2026-12-21); bank-row lock held for that one transaction | ok | curl |
+| 24 | Middleware | import of 10,000 rows | end to end | — | — | ≈ 20 calls × 0.3 s ≈ 6 s; the lock is released between calls | est. | from row 23 |
+| 25 | Infrastructure | sar container after the 500-row pushes | memory | ≤ 128Mi | — | 14.6 MiB (2026-12-21) | ok, 89 % headroom | `docker stats` |
 
 Capacity: a community bank files tens of SARs a month. Peak RPS is well under
 1; one replica of each container is the sizing. Little's law at 1 RPS × 0.3 s =
@@ -243,14 +342,17 @@ Audit events carry `xml_sha256`, `ack_sha256`, `mode`, `tcc`. Still to add:
 | Local URL | `http://localhost:8080` |
 | Deployed URL | not deployed |
 | Auth | dev: any email whose local part is in a bank's directory groups (`a.rivera` analyst, `m.chen` officer, `j.ortiz` admin at Example Community Bank). Prod: SSO in front of the container; the app reads the identity cookie. |
-| First screen | `/login` → `/queue` |
+| First screen | `/login` → `/cases` (analyst lands on Backlog, officer on Processing) |
 
 ### Route map
 
 | Route | Screen | Reached from | Auth | Data (endpoint) |
 |---|---|---|---|---|
 | `/login` | Sign in | start | none | `POST /v1/session` |
-| `/queue` | Queue | login, top bar | analyst, officer, admin | `GET /v1/drafts` |
+| `/cases` | Case tracker: left rail Backlog (New, Investigating) · Processing (Drafting, No-SAR review, Approval, Filing) · Done (Filed, Closed no SAR) · Needs attention (Overdue, Rejected, Continuing review due) | login, top bar | analyst, officer, admin | `GET /v1/cases?group&stage&q&mine&offset` |
+| `/cases/:id` | Case: intake values, source row, deadline, decision, SARs, timeline | tracker row | analyst, officer, admin | `GET /v1/cases/:id` |
+| `/cases/import` | Import: choose file → match columns → check → import; Connect a system | tracker Import (I) | analyst, admin | `GET /v1/intake`, `POST /v1/cases`, `GET/POST/DELETE /v1/connectors` |
+| `/queue` | Drafts | top bar | analyst, officer, admin | `GET /v1/drafts` |
 | `/drafts/:id` | Staging review | queue row | analyst (edit), others read | `GET /v1/drafts/:id`, `GET /v1/fields` |
 | `/drafts/:id/approve` | Approve and file | queue row (officer, status ready) | officer | `GET /v1/drafts/:id` |
 | `/filings/:id` | Receipt | queue or filings row, after File | any | `GET /v1/filings/:id` |
@@ -266,6 +368,16 @@ Generated from the registry (`sar docs`); every button names its endpoint.
 | Action | Screen | Shortcut | Calls | Feedback (≤ 100 ms) | Confirm / undo |
 |---|---|---|---|---|---|
 | Continue with SSO | `/login` | Enter | `POST /v1/session` | button busy | — |
+| Import cases | `/cases` | I | `POST /v1/cases` (dry run, then real, ≤ 500 rows per call) | step indicator, per-row notes | re-import updates open cases |
+| Search / Mine / stage | `/cases` | `/`, M | `GET /v1/cases` | re-render | — |
+| Export CSV | `/cases` | — | `GET /v1/cases?format=csv` | download; `case.exported` event | — |
+| Assign to me | `/cases/:id` | A | `PATCH /v1/cases/:id` | toast | reassign |
+| Confirm detection date | `/cases/:id` | — | `PATCH /v1/cases/:id` | dialog; due date recomputed | change again |
+| Start SAR | `/cases/:id` | S | `POST /v1/cases/:id/sar` | opens the prefilled draft | — |
+| Close, no SAR | `/cases/:id` | — | `POST /v1/cases/:id/no-sar` | dialog with reason | officer sends back |
+| Approve no-SAR / Send back | `/cases/:id` (officer) | — | `POST /v1/cases/:id/no-sar/decision` | confirm dialog | Reopen |
+| Reopen | `/cases/:id` | — | `POST /v1/cases/:id/reopen` | dialog | — |
+| New connector token / Revoke | `/cases/import` (admin) | — | `POST /v1/connectors`, `DELETE /v1/connectors/:id` | token shown once | revoke |
 | New draft | `/queue` | N | `POST /v1/drafts` | dialog, toast | — |
 | Upload case data | `/queue`, `/drafts/:id` | U | `POST /v1/drafts/:id/loads` | toast | — |
 | Confirm / Save | `/drafts/:id` | — | `PATCH /v1/drafts/:id/fields` | row re-render, toast | edit again |
@@ -285,7 +397,14 @@ Generated from the registry (`sar docs`); every button names its endpoint.
 
 ```mermaid
 flowchart LR
-    login["/login"] -->|"Continue with SSO"| queue["/queue"]
+    login["/login"] -->|"Continue with SSO"| cases["/cases"]
+    cases -->|"Import I"| imp["/cases/import"]
+    imp -->|"Open the backlog"| cases
+    cases -->|"click case row"| case["/cases/:id"]
+    case -->|"Start SAR S"| draft
+    case -->|"Open the draft"| draft
+    draft -->|"← Case"| case
+    cases -->|"top nav Drafts"| queue["/queue"]
     queue -->|"click draft row"| draft["/drafts/:id"]
     draft -->|"Send for approval ⌘↵"| queue
     queue -->|"officer: Awaiting approval row"| approve["/drafts/:id/approve"]
@@ -305,7 +424,7 @@ flowchart LR
     w5 -->|"Go live"| banks
 ```
 
-CLI command tree: `sar <noun> <verb>` with nouns `session draft filing audit
+CLI command tree: `sar <noun> <verb>` with nouns `session case intake connector draft filing audit
 bank commands fields`; `sar --help` is generated from the registry, every
 command takes `--json`, exit codes are 0 ok · 1 user error · 2 upstream.
 
@@ -332,6 +451,9 @@ tables cannot drift from the code.
 | 4 | Middleware | XML build + FinCEN schema | sample case validates; 25 fake reports pass | done, tested |
 | 5 | Middleware — AI | `sar_draft_fill` MCP tool | agent values land unconfirmed with evidence | done |
 | 6 | Infrastructure | SFTP, poller, manual upload, container | compose brings up app + Postgres | done (SFTP not exercised against FinCEN) |
+| 7 | Back-end | `sar_case`, `intake_mapping`, `connector`, `case_tracker` | migration applies with backfill | done 2026-12-21, tested |
+| 8 | Middleware | case add/list/get/update/start/close/decide/reopen, connectors | import → track → SAR or no-SAR, chain verifies | done 2026-12-21, tested |
+| 9 | Front-end | `/cases`, `/cases/:id`, `/cases/import` | fixture CSV imported and a SAR started in the browser | done 2026-12-21 |
 
 Not reached: FinCEN's real SDTM test system. It needs the bank's BSA E-Filing
 enrolment and SSH key exchange. The local simulator (`sandbox_local`) stands in

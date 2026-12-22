@@ -103,12 +103,12 @@ func (s *Store) ListBanks(ctx context.Context) ([]*model.Bank, error) {
 
 // ---------- filings ----------
 
-const filingCols = `id, bank_id, case_id, type, coalesce(prior_bsa_id,''), status, fields, coalesce(xml,''::bytea), coalesce(xml_sha256,''), coalesce(file_name,''), coalesce(bsa_id,''), due_at, created_at`
+const filingCols = `id, bank_id, case_id, type, coalesce(prior_bsa_id,''), status, fields, coalesce(xml,''::bytea), coalesce(xml_sha256,''), coalesce(file_name,''), coalesce(bsa_id,''), due_at, coalesce(case_ref::text,''), created_at`
 
 func scanFiling(row pgx.Row) (*model.Filing, error) {
 	var f model.Filing
 	var fields []byte
-	if err := row.Scan(&f.ID, &f.BankID, &f.CaseID, &f.Type, &f.PriorBSAID, &f.Status, &fields, &f.XML, &f.XMLSHA256, &f.FileName, &f.BSAID, &f.DueAt, &f.CreatedAt); err != nil {
+	if err := row.Scan(&f.ID, &f.BankID, &f.CaseID, &f.Type, &f.PriorBSAID, &f.Status, &fields, &f.XML, &f.XMLSHA256, &f.FileName, &f.BSAID, &f.DueAt, &f.CaseRef, &f.CreatedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -125,9 +125,9 @@ func scanFiling(row pgx.Row) (*model.Filing, error) {
 
 func (s *Store) CreateFiling(ctx context.Context, tx pgx.Tx, f *model.Filing) error {
 	fields, _ := json.Marshal(f.Fields)
-	return tx.QueryRow(ctx, `insert into filing(bank_id, case_id, type, prior_bsa_id, status, fields, due_at)
-		values($1,$2,$3,nullif($4,''),$5,$6,$7) returning id, created_at`,
-		f.BankID, f.CaseID, f.Type, f.PriorBSAID, f.Status, fields, f.DueAt).Scan(&f.ID, &f.CreatedAt)
+	return tx.QueryRow(ctx, `insert into filing(bank_id, case_id, type, prior_bsa_id, status, fields, due_at, case_ref)
+		values($1,$2,$3,nullif($4,''),$5,$6,$7,nullif($8,'')::uuid) returning id, created_at`,
+		f.BankID, f.CaseID, f.Type, f.PriorBSAID, f.Status, fields, f.DueAt, f.CaseRef).Scan(&f.ID, &f.CreatedAt)
 }
 
 func (s *Store) UpdateFiling(ctx context.Context, tx pgx.Tx, f *model.Filing) error {
@@ -263,6 +263,7 @@ func scanEvent(rows pgx.Rows) (*model.Event, error) {
 type EventFilter struct {
 	BankID   string
 	FilingID string
+	CaseRef  string // with FilingID: also the case's own events (detail.case_ref)
 	Query    string // substring of case id, actor, action, or detail
 	Limit    int
 }
@@ -275,10 +276,10 @@ func (s *Store) ListEvents(ctx context.Context, f EventFilter) ([]*model.Event, 
 	rows, err := s.pool.Query(ctx, `
 		select `+eventCols+` from filing_event e
 		where e.bank_id=$1
-		  and ($2 = '' or e.filing_id::text = $2)
+		  and (($2 = '' and $5 = '') or e.filing_id::text = $2 or ($5 <> '' and e.detail->>'case_ref' = $5))
 		  and ($3 = '' or e.actor ilike '%'||$3||'%' or e.action ilike '%'||$3||'%' or e.detail::text ilike '%'||$3||'%'
 		       or exists(select 1 from filing f where f.id=e.filing_id and f.case_id ilike '%'||$3||'%'))
-		order by e.id desc limit $4`, f.BankID, f.FilingID, f.Query, f.Limit)
+		order by e.id desc limit $4`, f.BankID, f.FilingID, f.Query, f.Limit, f.CaseRef)
 	if err != nil {
 		return nil, err
 	}

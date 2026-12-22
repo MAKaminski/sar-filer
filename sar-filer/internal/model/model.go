@@ -162,6 +162,7 @@ type Filing struct {
 	FileName   string     `json:"file_name,omitempty"`
 	BSAID      string     `json:"bsa_id,omitempty"`
 	DueAt      *time.Time `json:"due_at,omitempty"`
+	CaseRef    string     `json:"case_ref,omitempty"` // sar_case.id
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
@@ -194,4 +195,76 @@ const (
 	EvFileSent       = "file.transmitted"
 	EvAckReceived    = "ack.received"
 	EvAckRejected    = "ack.rejected"
+)
+
+// Case statuses (sar_case.status).
+const (
+	CaseOpen        = "open"
+	CaseNoSARReview = "no_sar_review" // proposed no-SAR, waiting for an officer
+	CaseNoSAR       = "no_sar"
+	CaseSAR         = "sar"
+)
+
+// Case is one row of the tracker: a sar_case plus its newest filing and the
+// stage the case_tracker view derives.
+type Case struct {
+	ID                 string         `json:"id"`
+	BankID             string         `json:"bank_id"`
+	CaseID             string         `json:"case_id"`
+	Source             string         `json:"source"`
+	Status             string         `json:"status"`
+	Assignee           string         `json:"assignee,omitempty"`
+	Priority           string         `json:"priority"`
+	AlertAt            *time.Time     `json:"alert_at,omitempty"`
+	DetectedAt         *time.Time     `json:"detected_at,omitempty"`
+	DetectionConfirmed bool           `json:"detection_confirmed"`
+	SuspectKnown       bool           `json:"suspect_known"`
+	DueAt              *time.Time     `json:"due_at,omitempty"`
+	ReviewDueAt        *time.Time     `json:"review_due_at,omitempty"`
+	Subject            string         `json:"subject"`
+	Amount             *float64       `json:"amount,omitempty"`
+	Category           string         `json:"category"`
+	Data               map[string]any `json:"data,omitempty"`
+	DecisionReason     string         `json:"decision_reason,omitempty"`
+	ProposedBy         string         `json:"proposed_by,omitempty"`
+	DecidedBy          string         `json:"decided_by,omitempty"`
+	DecidedAt          *time.Time     `json:"decided_at,omitempty"`
+	CreatedAt          time.Time      `json:"created_at"`
+	UpdatedAt          time.Time      `json:"updated_at"`
+	// From the view.
+	FilingID     string `json:"filing_id,omitempty"`
+	FilingStatus string `json:"filing_status,omitempty"`
+	FilingType   string `json:"filing_type,omitempty"`
+	BSAID        string `json:"bsa_id,omitempty"`
+	Stage        string `json:"stage"`
+	Overdue      bool   `json:"overdue"`
+	ReviewDue    bool   `json:"review_due"`
+}
+
+// Connector is a per-bank token for a system that pushes cases.
+type Connector struct {
+	ID         string     `json:"id"`
+	BankID     string     `json:"bank_id"`
+	Name       string     `json:"name"`
+	TokenHint  string     `json:"token_hint"`
+	CreatedBy  string     `json:"created_by"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+	RevokedAt  *time.Time `json:"revoked_at,omitempty"`
+}
+
+// Case and intake events.
+const (
+	EvCaseCreated      = "case.created"
+	EvCaseUpdated      = "case.updated"
+	EvCaseImport       = "case.import"
+	EvCaseSARStarted   = "case.sar_started"
+	EvCaseNoSARPropose = "case.no_sar_proposed"
+	EvCaseNoSAR        = "case.closed_no_sar"
+	EvCaseNoSARReject  = "case.no_sar_rejected"
+	EvCaseReopened     = "case.reopened"
+	EvCaseExported     = "case.exported"
+	EvMappingSaved     = "mapping.saved"
+	EvConnectorAdded   = "connector.created"
+	EvConnectorRevoked = "connector.revoked"
 )

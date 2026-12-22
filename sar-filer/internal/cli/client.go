@@ -264,6 +264,56 @@ func Run(argv []string, stdout, stderr io.Writer) error {
 		} else {
 			body = map[string]any{}
 		}
+	case "case list":
+		for _, k := range []string{"group", "stage", "q", "limit", "offset", "format"} {
+			if v := first(flags, k); v != "" {
+				query[k] = v
+			}
+		}
+		if flags["mine"] != nil {
+			query["mine"] = "true"
+		}
+	case "case add":
+		if ai >= len(args) {
+			return &ExitError{Code: 1, Msg: "missing <file> argument (a .csv with a header row, or .json rows)"}
+		}
+		return addCases(c, args[ai], flags, wantJSON, stdout, stderr)
+	case "case update":
+		b := map[string]any{}
+		if v := first(flags, "assignee"); v != "" {
+			b["assignee"] = v
+		}
+		if v := first(flags, "priority"); v != "" {
+			b["priority"] = v
+		}
+		if v := first(flags, "detected"); v != "" {
+			b["detected_at"] = v
+		}
+		if flags["confirm-detection"] != nil {
+			b["confirm_detection"] = true
+		}
+		if v := first(flags, "suspect-known"); v != "" {
+			b["suspect_known"] = v == "true"
+		}
+		body = b
+	case "case start":
+		body = map[string]any{"type": first(flags, "type")}
+	case "case close", "case reopen":
+		body = map[string]any{"reason": first(flags, "reason")}
+	case "case decide":
+		if (flags["approve"] == nil) == (flags["reject"] == nil) {
+			return &ExitError{Code: 1, Msg: "say --approve or --reject"}
+		}
+		body = map[string]any{"approve": flags["approve"] != nil, "note": first(flags, "note")}
+	case "intake fields":
+		if v := first(flags, "source"); v != "" {
+			query["source"] = v
+		}
+		if v := first(flags, "headers"); v != "" {
+			query["headers"] = v
+		}
+	case "connector add":
+		body = map[string]any{"name": first(flags, "name")}
 	case "bank test":
 		n, _ := strconv.Atoi(first(flags, "count"))
 		body = map[string]any{"count": n}
@@ -287,7 +337,7 @@ func Run(argv []string, stdout, stderr io.Writer) error {
 		json.Unmarshal(out, &e)
 		return &ExitError{Code: 1, Msg: fmt.Sprintf("%d: %s", code, e.Error)}
 	}
-	if wantJSON || cmd.Name == "bank config" || cmd.Name == "draft xml" {
+	if wantJSON || cmd.Name == "bank config" || cmd.Name == "draft xml" || query["format"] == "csv" {
 		stdout.Write(out)
 		if len(out) > 0 && out[len(out)-1] != '\n' {
 			fmt.Fprintln(stdout)
@@ -299,7 +349,7 @@ func Run(argv []string, stdout, stderr io.Writer) error {
 
 func isBool(name string) bool {
 	switch name {
-	case "yes", "wizard", "dry-run", "json":
+	case "yes", "wizard", "dry-run", "json", "mine", "save-mapping", "confirm-detection", "approve", "reject":
 		return true
 	}
 	return false
@@ -408,6 +458,32 @@ func render(cmd registry.Command, out []byte, w io.Writer) error {
 			}
 			fmt.Fprintf(w, "%-25v %-22v %-18v %s\n", at, e["actor"], e["action"], h)
 		}
+		return nil
+	case "case list":
+		var v struct {
+			Cases []map[string]any `json:"cases"`
+			Total int              `json:"total"`
+		}
+		if err := json.Unmarshal(out, &v); err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "%-12s %-14s %-24s %-34s %12s %-11s %s\n", "CASE", "STAGE", "SUBJECT", "TYPE", "AMOUNT", "DUE", "ASSIGNEE")
+		for _, c := range v.Cases {
+			due, _ := c["due_at"].(string)
+			if len(due) >= 10 {
+				due = due[:10]
+			}
+			if c["overdue"] == true {
+				due += "!"
+			}
+			amt := ""
+			if a, ok := c["amount"].(float64); ok {
+				amt = fmt.Sprintf("%.2f", a)
+			}
+			asg, _ := c["assignee"].(string)
+			fmt.Fprintf(w, "%-12v %-14v %-24.24v %-34.34v %12s %-11s %s\n", c["case_id"], c["stage"], c["subject"], c["category"], amt, due, asg)
+		}
+		fmt.Fprintf(w, "%d of %d\n", len(v.Cases), v.Total)
 		return nil
 	case "bank list":
 		var banks []map[string]any

@@ -32,10 +32,39 @@ go run ./cmd/sar seed
 go run ./cmd/sar serve --dev
 ```
 
+## Getting cases in
+
+Open **Cases** (the first screen after sign-in). The left rail is the workflow:
+Backlog (New, Investigating), Processing (Drafting, No-SAR review, Approval,
+Filing), Done (Filed, Closed with no SAR) and Needs attention (Overdue,
+Rejected by FinCEN, Continuing review due). Press **I** to import.
+
+Try it with the invented export in `fixtures/intake/alerts_2026-12.csv`: every
+column is matched automatically, one row warns that its scenario has no FinCEN
+mapping, and 12 cases land in Backlog with due dates counted from the alert date
+(marked `~` until someone confirms the detection date).
+
+Connect a system instead of uploading files:
+
+```bash
+SAR_AS=j.ortiz sar connector add --name tm-alerts --json   # token shown once
+curl -X POST http://localhost:8080/v1/cases \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"tm-alerts","cases":[{"values":{"case_id":"AL-20511","subject_name":"Jane Doe","amount":"12500","scenario":"Structuring - cash below CTR","alert_date":"2026-12-18"}}]}'
+```
+
+The token is tied to one bank (the `X-Bank` header is ignored) and can only add
+cases. `sar intake fields` lists the field keys.
+
 ## The same thing from the CLI
 
 ```bash
 export SAR_API=http://localhost:8080 SAR_AS=a.rivera
+sar case add fixtures/intake/alerts_2026-12.csv --source tm-alerts --save-mapping --dry-run
+sar case list --group backlog
+sar case update <id> --assignee a.rivera --detected 2026-12-03
+sar case start <id>                      # draft prefilled from the case, unconfirmed
+sar case close <id> --reason "..."       # no SAR; an officer approves with: sar case decide <id> --approve --yes
 sar draft list
 sar draft create --case C-1043 --json
 sar draft check <id>                     # exit 1 while fields are missing
@@ -51,8 +80,8 @@ Every command takes `--json`; data goes to stdout, logs to stderr; exit 0 ok,
 
 ## Agents
 
-`sar mcp` is a stdio MCP server with two tools, `sar_draft_fill` and
-`sar_draft_check`. Agents authenticate with `SAR_AGENT_TOKEN` and must attach
+`sar mcp` is a stdio MCP server with three tools: `sar_case_add` (needs a
+connector token in `SAR_TOKEN`), `sar_draft_fill` and `sar_draft_check`. Agents authenticate with `SAR_AGENT_TOKEN` and must attach
 evidence to every value; their values stay amber (unconfirmed) until a person
 confirms them. No model is ever called in the filing path.
 

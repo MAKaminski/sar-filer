@@ -107,6 +107,21 @@ func (s *Server) resolveBank(ctx context.Context, id Identity, hdr string) (*mod
 // authenticate loads actor and bank into the context.
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, isConn := s.connectorIdentity(r); isConn {
+			if c == nil {
+				s.fail(w, errUnauthenticated)
+				return
+			}
+			bank, err := s.Svc.Store.GetBank(r.Context(), c.BankID)
+			if err != nil {
+				s.fail(w, err)
+				return
+			}
+			ctx := context.WithValue(r.Context(), ctxActor, Actor{ID: "agent:" + c.Name, Roles: []string{"connector"}})
+			ctx = context.WithValue(ctx, ctxBank, bank)
+			next.ServeHTTP(w, r.WithContext(ctx))
+			return
+		}
 		id, err := s.Auth.Identify(r)
 		if err != nil {
 			s.fail(w, errUnauthenticated)
@@ -208,6 +223,10 @@ func (s *Server) Handler() http.Handler {
 		"fields list": func(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 200, map[string]any{"specs": rules.Specs, "categories": rules.Categories})
 		},
+	}
+
+	for k, v := range s.caseHandlers() {
+		handlers[k] = v
 	}
 
 	// Session login does not need an existing session.
@@ -352,7 +371,7 @@ func (s *Server) view(ctx context.Context, f *model.Filing, withEvents bool) (*d
 		}
 	}
 	if withEvents {
-		evs, err := s.Svc.Store.ListEvents(ctx, store.EventFilter{BankID: f.BankID, FilingID: f.ID})
+		evs, err := s.Svc.Store.ListEvents(ctx, store.EventFilter{BankID: f.BankID, FilingID: f.ID, CaseRef: f.CaseRef})
 		if err != nil {
 			return nil, err
 		}
@@ -582,7 +601,7 @@ func (s *Server) auditPack(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	evs, err := s.Svc.Store.ListEvents(r.Context(), store.EventFilter{BankID: f.BankID, FilingID: f.ID})
+	evs, err := s.Svc.Store.ListEvents(r.Context(), store.EventFilter{BankID: f.BankID, FilingID: f.ID, CaseRef: f.CaseRef})
 	if err != nil {
 		s.fail(w, err)
 		return

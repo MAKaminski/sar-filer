@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -97,6 +98,29 @@ func (s *Service) CreateDraft(ctx context.Context, bank *model.Bank, who Actor, 
 	if strings.TrimSpace(in.CaseID) == "" {
 		return nil, bad("case_id is required")
 	}
+	var f *model.Filing
+	err := s.Store.Tx(ctx, func(tx pgx.Tx) error {
+		c, err := s.Store.GetCaseByCaseIDTx(ctx, tx, bank.ID, in.CaseID)
+		if errors.Is(err, store.ErrNotFound) {
+			c = &model.Case{BankID: bank.ID, CaseID: in.CaseID, Source: "manual", Status: model.CaseOpen, Priority: "normal", SuspectKnown: true, Data: map[string]any{}}
+			if err := s.Store.InsertCase(ctx, tx, c); err != nil {
+				return err
+			}
+			if err := s.Store.AppendEvent(ctx, tx, &model.Event{BankID: bank.ID, Actor: who.ID, Action: model.EvCaseCreated, Detail: detail("case_id", c.CaseID, "case_ref", c.ID, "source", c.Source)}); err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+		f, err = s.createDraftTx(ctx, tx, bank, who, c, in, nil)
+		return err
+	})
+	return f, err
+}
+
+// createDraftTx creates a filing for a case inside tx. prefill holds SAR field
+// values from the case's intake; they land unconfirmed, sourced to the import.
+func (s *Service) createDraftTx(ctx context.Context, tx pgx.Tx, bank *model.Bank, who Actor, c *model.Case, in CreateDraft, prefill map[string]any) (*model.Filing, error) {
 	if in.Type == "" {
 		in.Type = "initial"
 	}
@@ -106,36 +130,91 @@ func (s *Service) CreateDraft(ctx context.Context, bank *model.Bank, who Actor, 
 	if in.Type != "initial" && len(strings.ReplaceAll(in.PriorBSAID, " ", "")) != 14 {
 		return nil, bad("prior_bsa_id (14 digits) is required for a %s report", in.Type)
 	}
+	if c.Status == model.CaseNoSAR || c.Status == model.CaseNoSARReview {
+		return nil, conflict("case %s is %s; reopen it before starting a SAR", c.CaseID, strings.ReplaceAll(c.Status, "_", " "))
+	}
 	detected := s.Now()
-	if in.DetectedAt != "" {
+	detectedBy := who.ID
+	detectedStatus := model.FieldConfirmed
+	switch {
+	case in.DetectedAt != "":
 		d, err := time.Parse("2006-01-02", in.DetectedAt)
 		if err != nil {
 			return nil, bad("detected_at must be YYYY-MM-DD")
 		}
 		detected = d
+	case c.DetectedAt != nil:
+		detected = *c.DetectedAt
+		if !c.DetectionConfirmed {
+			detectedBy, detectedStatus = "import:"+strings.TrimPrefix(c.Source, "import:"), model.FieldUnconfirmed
+		}
 	}
-	suspect := true
+	suspect := c.SuspectKnown
 	if in.SuspectKnown != nil {
 		suspect = *in.SuspectKnown
 	}
 	due := rules.DueDate(detected, suspect)
+	if in.Type == "continuing" {
+		// Continuing activity: file within 120 days of the prior SAR (30-day review window after 90 days).
+		due = s.Now().AddDate(0, 0, 30)
+		if c.ReviewDueAt != nil {
+			due = c.ReviewDueAt.AddDate(0, 0, 30)
+		}
+	}
 	now := s.Now()
-	f := &model.Filing{BankID: bank.ID, CaseID: in.CaseID, Type: in.Type, PriorBSAID: in.PriorBSAID, Status: model.StatusDraft, DueAt: &due,
+	f := &model.Filing{BankID: bank.ID, CaseID: c.CaseID, CaseRef: c.ID, Type: in.Type, PriorBSAID: in.PriorBSAID, Status: model.StatusDraft, DueAt: &due,
 		Fields: model.Fields{
 			"report.type":        {Path: "report.type", Value: in.Type, Source: "config", Status: model.FieldConfirmed, SetAt: now},
-			"report.detected_at": {Path: "report.detected_at", Value: detected.Format("2006-01-02"), Source: who.ID, Status: model.FieldConfirmed, SetAt: now},
+			"report.detected_at": {Path: "report.detected_at", Value: detected.Format("2006-01-02"), Source: detectedBy, Status: detectedStatus, SetAt: now, Evidence: []string{}},
 		}}
 	if in.PriorBSAID != "" {
 		f.Fields["report.prior_bsa_id"] = model.Field{Path: "report.prior_bsa_id", Value: in.PriorBSAID, Source: who.ID, Status: model.FieldConfirmed, SetAt: now}
 	}
-	err := s.Store.Tx(ctx, func(tx pgx.Tx) error {
-		if err := s.Store.CreateFiling(ctx, tx, f); err != nil {
-			return err
+	var prefilled []string
+	src := "import:" + strings.TrimPrefix(c.Source, "import:")
+	if c.Source == "manual" {
+		src = "case:" + c.CaseID
+	}
+	evidence := []string{fmt.Sprintf("case:%s#%s", c.CaseID, c.Source)}
+	if row, ok := c.Data["row"]; ok {
+		evidence = []string{fmt.Sprintf("case:%s#%s row %v", c.CaseID, c.Source, row)}
+	}
+	for path, v := range prefill {
+		spec, ok := rules.Lookup(path)
+		if !ok {
+			continue
 		}
-		return s.Store.AppendEvent(ctx, tx, &model.Event{BankID: bank.ID, FilingID: &f.ID, Actor: who.ID, Action: model.EvDraftCreated,
-			Detail: detail("case_id", in.CaseID, "type", in.Type, "due_at", due.Format(time.RFC3339))})
-	})
-	return f, err
+		clean, err := rules.ValidateValue(spec, v)
+		if err != nil {
+			continue
+		}
+		f.Fields[path] = model.Field{Path: path, Value: clean, Source: src, Evidence: evidence, Status: model.FieldUnconfirmed, SetAt: now}
+		prefilled = append(prefilled, path)
+	}
+	sort.Strings(prefilled)
+	if err := s.Store.CreateFiling(ctx, tx, f); err != nil {
+		return nil, err
+	}
+	if err := s.Store.AppendEvent(ctx, tx, &model.Event{BankID: bank.ID, FilingID: &f.ID, Actor: who.ID, Action: model.EvDraftCreated,
+		Detail: detail("case_id", c.CaseID, "case_ref", c.ID, "type", in.Type, "due_at", due.Format(time.RFC3339))}); err != nil {
+		return nil, err
+	}
+	if len(prefilled) > 0 {
+		vals := map[string]any{}
+		for _, p := range prefilled {
+			vals[p] = f.Fields[p].Value
+		}
+		if err := s.Store.AppendEvent(ctx, tx, &model.Event{BankID: bank.ID, FilingID: &f.ID, Actor: src, Action: model.EvFieldSet,
+			Detail: detail("paths", prefilled, "values", vals, "evidence", evidence, "from_case", c.CaseID)}); err != nil {
+			return nil, err
+		}
+	}
+	c.Status, c.DueAt = model.CaseSAR, &due
+	if err := s.Store.UpdateCase(ctx, tx, c); err != nil {
+		return nil, err
+	}
+	return f, s.Store.AppendEvent(ctx, tx, &model.Event{BankID: bank.ID, FilingID: &f.ID, Actor: who.ID, Action: model.EvCaseSARStarted,
+		Detail: detail("case_id", c.CaseID, "case_ref", c.ID, "type", in.Type, "prefilled", len(prefilled))})
 }
 
 // FieldWrite is one PATCH item from an agent or a person.
@@ -466,6 +545,11 @@ func (s *Service) RecordAck(ctx context.Context, bank *model.Bank, ack *transpor
 		action := model.EvAckReceived
 		if ack.Accepted {
 			f.Status, f.BSAID = model.StatusAccepted, ack.BSAID
+			if f.CaseRef != "" { // continuing-activity review: 90 days after the SAR is accepted
+				if err := s.Store.SetReviewDue(ctx, tx, f.CaseRef, s.Now().AddDate(0, 0, 90)); err != nil {
+					return err
+				}
+			}
 		} else {
 			f.Status, action = model.StatusRejected, model.EvAckRejected
 		}
